@@ -21,7 +21,7 @@ export async function onRequestGet({ request, env }) {
   }
 
   const endpoint =
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
 
   try {
     const res = await fetch(endpoint, {
@@ -38,11 +38,13 @@ export async function onRequestGet({ request, env }) {
           }
         ],
         generationConfig: {
-          maxOutputTokens: 250,
+          maxOutputTokens: 600,
           temperature: 0.3
         }
       })
     });
+
+    const data = await res.json();
 
     if (res.status === 429) {
       return Response.json(
@@ -51,7 +53,6 @@ export async function onRequestGet({ request, env }) {
       );
     }
 
-    const data = await res.json();
     const answer =
       data?.candidates?.[0]?.content?.parts
         ?.map((p) => p.text || "")
@@ -60,7 +61,11 @@ export async function onRequestGet({ request, env }) {
 
     if (!res.ok || !answer) {
       return Response.json(
-        { error: "Could not generate an AI answer right now." },
+        {
+          error: "Could not generate an AI answer right now.",
+          status: res.status,
+          detail: data?.error?.message || "Empty response from Gemini"
+        },
         { status: 502 }
       );
     }
@@ -74,7 +79,7 @@ export async function onRequestGet({ request, env }) {
         }
       }
     );
-  } catch {
+  } catch (err) {
     return Response.json(
       { error: "AI request failed." },
       { status: 500 }

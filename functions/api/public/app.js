@@ -684,6 +684,28 @@ function renderResults(searchText, results) {
   }
 }
 
+const aiBox = document.getElementById("ai-box");
+const aiText = document.getElementById("ai-text");
+
+async function fetchAiAnswer(cleanQuery) {
+  aiBox.classList.remove("hidden");
+  aiText.textContent = "Thinking...";
+
+  try {
+    const res = await fetch(`/api/ask?q=${encodeURIComponent(cleanQuery)}`);
+    const data = await res.json();
+
+    if (!res.ok || !data.answer) {
+      aiText.textContent = data.error || "Could not generate an AI answer right now.";
+      return;
+    }
+
+    aiText.textContent = data.answer;
+  } catch {
+    aiText.textContent = "AI answer unavailable right now.";
+  }
+}
+
 async function runSearch(rawQuery) {
   const cleanQuery = rawQuery.trim();
   if (!cleanQuery) return;
@@ -691,6 +713,7 @@ async function runSearch(rawQuery) {
   statusEl.textContent = "Searching...";
   resultsEl.textContent = "";
   saveSearchToHistory(cleanQuery);
+  fetchAiAnswer(cleanQuery);
 
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(cleanQuery)}`);

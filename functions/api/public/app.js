@@ -733,3 +733,74 @@ form.addEventListener("submit", (e) => {
   e.preventDefault();
   runSearch(input.value);
 });
+
+// --- Live Weather Card (Open-Meteo) ---
+(function initLiveWeather() {
+  const weatherBox = document.getElementById("weather-box");
+  const weatherTitle = document.getElementById("weather-title");
+  const weatherText = document.getElementById("weather-text");
+  if (!weatherBox || !weatherTitle || !weatherText) return;
+
+  function extractWeatherCity(raw) {
+    const q = String(raw || "")
+      .trim()
+      .replace(/[?.!]+$/g, "")
+      .trim();
+    if (!/\bweather\b/i.test(q)) return null;
+
+    const city = q
+      .replace(/\b(current|today'?s?|live|now|forecast|report|temperature)\b/gi, " ")
+      .replace(/\bweather\b/gi, " ")
+      .replace(/\b(in|at|for|of)\b/gi, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    if (!city || city.length < 2 || city.length > 60) return null;
+    return city;
+  }
+
+  async function updateWeatherCard(rawQuery) {
+    const city = extractWeatherCity(rawQuery);
+    if (!city) {
+      weatherBox.classList.add("hidden");
+      return;
+    }
+
+    weatherTitle.textContent = `🌤️ Checking weather in ${city}...`;
+    weatherText.textContent = "";
+    weatherBox.classList.remove("hidden");
+
+    try {
+      const res = await fetch(`/api/weather?city=${encodeURIComponent(city)}`);
+      if (!res.ok) {
+        weatherBox.classList.add("hidden");
+        return;
+      }
+      const data = await res.json();
+      const place = data.country ? `${data.city}, ${data.country}` : data.city;
+      weatherTitle.textContent = `🌤️ Live Weather — ${place}`;
+      weatherText.textContent =
+        `${data.temperature}°C · ${data.condition} ` +
+        `(Feels like ${data.feelsLike}°C · Humidity ${data.humidity}% · Wind ${data.windSpeed} km/h)`;
+    } catch (_) {
+      weatherBox.classList.add("hidden");
+    }
+  }
+
+  const form = document.querySelector("form");
+  if (form) {
+    form.addEventListener("submit", () => {
+      const input = form.querySelector("input");
+      if (input) updateWeatherCard(input.value);
+    });
+  }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    chip.addEventListener("click", () => {
+      updateWeatherCard(chip.dataset.query || chip.textContent || "");
+    });
+  });
+
+  const initialQuery = new URLSearchParams(window.location.search).get("q");
+  if (initialQuery) updateWeatherCard(initialQuery);
+})();

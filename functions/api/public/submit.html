@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Submit a Website — QuickFind</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1 class="logo"><a href="/">QuickFind</a></h1>
+    <p class="tagline">Suggest a website to be added to QuickFind (reviewed before going live).</p>
+
+    <section class="ai-box">
+      <div class="ai-header">Submit a Website</div>
+      <form id="submit-site-form">
+        <p>
+          <label for="site-title">Website Title</label><br />
+          <input id="site-title" type="text" maxlength="80" required placeholder="e.g. MDN Web Docs" />
+        </p>
+        <p>
+          <label for="site-url">Website URL</label><br />
+          <input id="site-url" type="url" maxlength="300" required placeholder="https://example.com" />
+        </p>
+        <p>
+          <label for="site-snippet">Short Description (10–250 chars)</label><br />
+          <textarea id="site-snippet" rows="3" maxlength="250" required placeholder="What is this website useful for?"></textarea>
+        </p>
+        <p>
+          <label for="site-keywords">Keywords (optional)</label><br />
+          <input id="site-keywords" type="text" maxlength="120" placeholder="coding, docs, web, free" />
+        </p>
+        <button id="submit-btn" type="submit" class="chip">Submit for Review</button>
+      </form>
+      <p id="submit-status" class="ai-note" aria-live="polite"></p>
+    </section>
+
+    <p class="ai-note"><a href="/">← Back to QuickFind Search</a></p>
+  </main>
+  <script src="/submit.js" defer></script>
+</body>
+</html>

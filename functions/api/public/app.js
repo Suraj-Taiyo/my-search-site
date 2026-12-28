@@ -584,4 +584,129 @@ onAuthStateChanged(auth, async (user) => {
     await loadUserProfile(user);
   } else {
     signinBtn.classList.remove("hidden");
-    profileBtn.classList.add
+    profileBtn.classList.add("hidden");
+    closeModal();
+    userFeedback = {};
+    userBookmarks = {};
+    userPrefs.theme = "system";
+    applyTheme("system");
+  }
+});
+
+signinBtn.addEventListener("click", async () => {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch {
+    statusEl.textContent = "Sign-in was cancelled or blocked. Please try again.";
+  }
+});
+
+signoutBtn.addEventListener("click", async () => {
+  closeModal();
+  await signOut(auth);
+});
+
+// Search logic
+function renderResults(searchText, results) {
+  resultsEl.textContent = "";
+  const shown = results.slice(0, userPrefs.resultsLimit);
+
+  if (shown.length === 0) {
+    statusEl.textContent = `No results found for "${searchText}".`;
+    return;
+  }
+
+  statusEl.textContent = `Showing ${shown.length} result(s) for "${searchText}".`;
+
+  for (const item of shown) {
+    const card = document.createElement("article");
+    card.className = "result-item";
+
+    const titleLink = document.createElement("a");
+    titleLink.className = "result-title";
+    titleLink.textContent = item.title;
+    titleLink.href = isSafeHttpUrl(item.url) ? item.url : "#";
+    if (userPrefs.openInNewTab) {
+      titleLink.target = "_blank";
+      titleLink.rel = "noopener noreferrer";
+    }
+
+    const urlLine = document.createElement("div");
+    urlLine.className = "result-url";
+    urlLine.textContent = item.url;
+
+    const snippet = document.createElement("p");
+    snippet.className = "result-snippet";
+    snippet.textContent = item.snippet;
+
+    const feedbackRow = document.createElement("div");
+    feedbackRow.className = "feedback-row";
+
+    const pageKey = String(item.id);
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "button";
+    saveBtn.className = "feedback-btn";
+    if (userBookmarks[pageKey]) {
+      saveBtn.classList.add("active-save");
+      saveBtn.textContent = "★ Saved";
+    } else {
+      saveBtn.textContent = "☆ Save";
+    }
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "feedback-btn";
+    upBtn.textContent = "👍 Helpful";
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "feedback-btn";
+    downBtn.textContent = "👎 Not helpful";
+
+    const noteEl = document.createElement("span");
+    noteEl.className = "feedback-note";
+
+    const savedRating = userFeedback[pageKey];
+    if (savedRating === "up") upBtn.classList.add("active-up");
+    if (savedRating === "down") downBtn.classList.add("active-down");
+
+    saveBtn.addEventListener("click", () => toggleBookmark(item, saveBtn, noteEl));
+    upBtn.addEventListener("click", () =>
+      setResultFeedback(item, "up", upBtn, downBtn, noteEl, searchText)
+    );
+    downBtn.addEventListener("click", () =>
+      setResultFeedback(item, "down", upBtn, downBtn, noteEl, searchText)
+    );
+
+    feedbackRow.append(saveBtn, upBtn, downBtn, noteEl);
+    card.append(titleLink, urlLine, snippet, feedbackRow);
+    resultsEl.appendChild(card);
+  }
+}
+
+async function runSearch(rawQuery) {
+  const cleanQuery = rawQuery.trim();
+  if (!cleanQuery) return;
+
+  statusEl.textContent = "Searching...";
+  resultsEl.textContent = "";
+  saveSearchToHistory(cleanQuery);
+
+  try {
+    const res = await fetch(`/api/search?q=${encodeURIComponent(cleanQuery)}`);
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || "Request failed");
+    }
+
+    renderResults(cleanQuery, data.results || []);
+  } catch {
+    statusEl.textContent = "Something went wrong. Please try again.";
+  }
+}
+
+form.addEventListener("submit", (e) => {
+  e.preventDefault();
+  runSearch(input.value);
+});

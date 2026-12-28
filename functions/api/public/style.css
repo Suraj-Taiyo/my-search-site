@@ -604,3 +604,25 @@ body {
 .saved-link:hover {
   text-decoration: underline;
 }
+
+.ai-box {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.08), rgba(22, 163, 74, 0.07)), var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  padding: 18px 20px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+
+.ai-header {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+
+.ai-text {
+  font-size: 0.98rem;
+  line-height: 1.6;
+  color: var(--text);
+}

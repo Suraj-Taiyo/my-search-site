@@ -1,88 +1,136 @@
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Keep cached answers for 7 days
+
+const responseHeaders = {
+  "X-Content-Type-Options": "nosniff",
+  "Cache-Control": "no-store",
+};
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") || "").trim();
 
   if (!query) {
-    return Response.json({ answer: "" });
+    return Response.json({ answer: "" }, { headers: responseHeaders });
   }
 
   if (query.length > 200) {
     return Response.json(
       { error: "Question too long (max 200 characters)." },
-      { status: 400 }
+      { status: 400, headers: responseHeaders }
     );
   }
 
   if (!env.GEMINI_API_KEY) {
     return Response.json(
       { error: "AI key is not configured yet." },
-      { status: 500 }
+      { status: 500, headers: responseHeaders }
     );
   }
 
-  const endpoint =
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+  const cacheKey = query.toLowerCase().replace(/\s+/g, " ").trim();
 
+  // 1. Check D1 cache first (instant & uses 0 Gemini quota)
+  if (env.DB) {
+    try {
+      const cached = await env.DB.prepare(
+        "SELECT answer, created_at FROM ai_cache WHERE query_key = ?"
+      )
+        .bind(cacheKey)
+        .first();
+
+      if (cached && cached.answer && Date.now() - cached.created_at < CACHE_TTL_MS) {
+        return Response.json(
+          { answer: cached.answer, cached: true },
+          { headers: responseHeaders }
+        );
+      }
+    } catch (_) {
+      // If cache read fails, fall through and call Gemini normally
+    }
+  }
+
+  // 2. Ask Gemini if no fresh cached answer was found
   try {
-    const res = await fetch(endpoint, {
+    const apiUrl =
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
+
+    const geminiRes = await fetch(apiUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": env.GEMINI_API_KEY,
+      },
       body: JSON.stringify({
         contents: [
           {
+            role: "user",
             parts: [
               {
-                text: `You are QuickFind AI Overview, a concise search-engine answer box. Answer the user's query directly, clearly, and accurately in 2 to 4 short sentences using plain text only (no markdown symbols like ** or #).\n\nQuery: ${query}`
-              }
-            ]
-          }
+                text: `You are QuickFind, a helpful search engine overview assistant. Answer the following search query clearly and concisely in plain text (no markdown symbols like ** or #). Keep it under 120 words.\n\nQuery: ${query}`,
+              },
+            ],
+          },
         ],
         generationConfig: {
+          temperature: 0.3,
           maxOutputTokens: 600,
-          temperature: 0.3
-        }
-      })
+        },
+      }),
     });
 
-    const data = await res.json();
-
-    if (res.status === 429) {
+    if (geminiRes.status === 429) {
       return Response.json(
-        { error: "AI limit reached briefly. Please try again in a minute." },
-        { status: 429 }
+        { error: "AI answer limit reached for now. Please try again in a minute." },
+        { status: 429, headers: responseHeaders }
       );
     }
 
+    if (!geminiRes.ok) {
+      const errText = await geminiRes.text();
+      return Response.json(
+        {
+          error: "Could not generate an AI answer right now.",
+          detail: errText.slice(0, 200),
+        },
+        { status: 502, headers: responseHeaders }
+      );
+    }
+
+    const data = await geminiRes.json();
     const answer =
       data?.candidates?.[0]?.content?.parts
         ?.map((p) => p.text || "")
         .join("")
         .trim() || "";
 
-    if (!res.ok || !answer) {
+    if (!answer) {
       return Response.json(
-        {
-          error: "Could not generate an AI answer right now.",
-          status: res.status,
-          detail: data?.error?.message || "Empty response from Gemini"
-        },
-        { status: 502 }
+        { error: "No answer returned for this query." },
+        { status: 502, headers: responseHeaders }
       );
     }
 
-    return Response.json(
-      { query, answer },
-      {
-        headers: {
-          "X-Content-Type-Options": "nosniff",
-          "Cache-Control": "no-store"
-        }
+    // 3. Save the fresh answer to D1 cache
+    if (env.DB) {
+      try {
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO ai_cache (query_key, answer, created_at) VALUES (?, ?, ?)"
+        )
+          .bind(cacheKey, answer, Date.now())
+          .run();
+      } catch (_) {
+        // Cache write errors should not break the user's answer
       }
+    }
+
+    return Response.json(
+      { answer, cached: false },
+      { headers: responseHeaders }
     );
   } catch (err) {
     return Response.json(
-      { error: "AI request failed." },
-      { status: 500 }
+      { error: "AI service error.", detail: String(err).slice(0, 200) },
+      { status: 500, headers: responseHeaders }
     );
   }
 }

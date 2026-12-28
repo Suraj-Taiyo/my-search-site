@@ -15,6 +15,18 @@ function cleanWikiSnippet(raw) {
     .trim();
 }
 
+function buildFtsQuery(raw) {
+  const words = String(raw || "")
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 8);
+
+  if (!words.length) return "";
+  return words.map((w) => `"${w}"*`).join(" ");
+}
+
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
   const query = (url.searchParams.get("q") || "").trim();
@@ -32,26 +44,49 @@ export async function onRequestGet({ request, env }) {
 
   let results = [];
 
-  // 1. Search your saved D1 websites first
   if (env.DB) {
-    try {
-      const pattern = `%${query}%`;
-      const { results: dbRows } = await env.DB.prepare(
-        `SELECT id, title, url, snippet
-         FROM pages
-         WHERE title LIKE ? OR snippet LIKE ? OR keywords LIKE ? OR url LIKE ?
-         LIMIT 20`
-      )
-        .bind(pattern, pattern, pattern, pattern)
-        .all();
+    // 1. Try FTS5 full-text search with BM25 relevance ranking
+    const ftsQuery = buildFtsQuery(query);
+    if (ftsQuery) {
+      try {
+        const { results: ftsRows } = await env.DB.prepare(
+          `SELECT p.id, p.title, p.url, p.snippet
+           FROM pages_fts
+           JOIN pages p ON p.id = pages_fts.rowid
+           WHERE pages_fts MATCH ?
+           ORDER BY bm25(pages_fts, 10.0, 2.0, 6.0, 1.0)
+           LIMIT 20`
+        )
+          .bind(ftsQuery)
+          .all();
 
-      results = dbRows || [];
-    } catch (_) {
-      results = [];
+        results = ftsRows || [];
+      } catch (_) {
+        results = [];
+      }
+    }
+
+    // 2. Fallback to simple LIKE search if FTS5 returned nothing
+    if (results.length === 0) {
+      try {
+        const pattern = `%${query}%`;
+        const { results: likeRows } = await env.DB.prepare(
+          `SELECT id, title, url, snippet
+           FROM pages
+           WHERE title LIKE ? OR snippet LIKE ? OR keywords LIKE ? OR url LIKE ?
+           LIMIT 20`
+        )
+          .bind(pattern, pattern, pattern, pattern)
+          .all();
+
+        results = likeRows || [];
+      } catch (_) {
+        results = [];
+      }
     }
   }
 
-  // 2. If fewer than 5 local matches, fetch up to 5 live Wikipedia articles
+  // 3. If fewer than 5 local matches, fetch up to 5 live Wikipedia articles
   if (results.length < 5) {
     try {
       const wikiUrl =

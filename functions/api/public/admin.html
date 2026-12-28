@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Admin — QuickFind</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1 class="logo"><a href="/">QuickFind</a></h1>
+    <p class="tagline">Private Admin Dashboard</p>
+
+    <section id="admin-login-box" class="ai-box">
+      <div class="ai-header">Unlock Admin Dashboard</div>
+      <form id="admin-login-form">
+        <p>
+          <label for="admin-key-input">Admin Key</label><br />
+          <input id="admin-key-input" type="password" required placeholder="Enter your ADMIN_KEY" autocomplete="current-password" />
+        </p>
+        <button id="admin-login-btn" type="submit" class="chip">Unlock</button>
+      </form>
+      <p id="admin-login-status" class="ai-note" aria-live="polite"></p>
+    </section>
+
+    <section id="admin-dashboard" class="hidden">
+      <section class="ai-box">
+        <div class="ai-header">Quick Stats</div>
+        <p id="admin-stats" class="ai-text">Loading...</p>
+        <button id="admin-refresh-btn" type="button" class="chip">Refresh</button>
+        <button id="admin-logout-btn" type="button" class="chip">Lock</button>
+      </section>
+
+      <section class="ai-box">
+        <div class="ai-header">Pending Website Submissions</div>
+        <p id="admin-action-status" class="ai-note" aria-live="polite"></p>
+        <div id="admin-pending-list"></div>
+      </section>
+
+      <section class="ai-box">
+        <div class="ai-header">Recent AI Activity (Rate Limits)</div>
+        <div id="admin-activity-list"></div>
+        <p class="ai-note">To view Google user counts, nicknames, or disable/delete an account, open Firebase Console → Authentication → Users.</p>
+      </section>
+    </section>
+
+    <p class="ai-note"><a href="/">← Back to QuickFind Search</a></p>
+  </main>
+  <script src="/admin.js" defer></script>
+</body>
+</html>

@@ -1,4 +1,6 @@
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000; // Keep cached answers for 7 days
+const RATE_LIMIT_MAX = 5; // Max new AI calls per visitor per minute
+const RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute window
 
 const responseHeaders = {
   "X-Content-Type-Options": "nosniff",
@@ -27,9 +29,15 @@ export async function onRequestGet({ request, env }) {
     );
   }
 
-  const cacheKey = query.toLowerCase().replace(/\s+/g, " ").trim();
+  // Normalize case, punctuation, and extra spaces for better cache hits
+  const cacheKey =
+    query
+      .toLowerCase()
+      .replace(/[?.!,;:]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim() || query.toLowerCase().trim();
 
-  // 1. Check D1 cache first (instant & uses 0 Gemini quota)
+  // 1. Check D1 cache first (instant, unlimited, uses 0 Gemini quota)
   if (env.DB) {
     try {
       const cached = await env.DB.prepare(
@@ -45,11 +53,55 @@ export async function onRequestGet({ request, env }) {
         );
       }
     } catch (_) {
-      // If cache read fails, fall through and call Gemini normally
+      // Fall through if cache read fails
+    }
+
+    // 2. Per-IP rate limit (only applies to NEW uncached AI questions)
+    try {
+      const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
+      const now = Date.now();
+      const row = await env.DB.prepare(
+        "SELECT window_start, count FROM ai_rate_limits WHERE ip = ?"
+      )
+        .bind(clientIp)
+        .first();
+
+      if (!row || now - row.window_start >= RATE_LIMIT_WINDOW_MS) {
+        await env.DB.prepare(
+          "INSERT OR REPLACE INTO ai_rate_limits (ip, window_start, count) VALUES (?, ?, ?)"
+        )
+          .bind(clientIp, now, 1)
+          .run();
+      } else if (row.count >= RATE_LIMIT_MAX) {
+        const retrySec = Math.max(
+          1,
+          Math.ceil((RATE_LIMIT_WINDOW_MS - (now - row.window_start)) / 1000)
+        );
+        return Response.json(
+          {
+            error: `Too many new AI searches right now. Please wait ${retrySec}s and try again.`,
+          },
+          {
+            status: 429,
+            headers: {
+              ...responseHeaders,
+              "Retry-After": String(retrySec),
+            },
+          }
+        );
+      } else {
+        await env.DB.prepare(
+          "UPDATE ai_rate_limits SET count = count + 1 WHERE ip = ?"
+        )
+          .bind(clientIp)
+          .run();
+      }
+    } catch (_) {
+      // Do not break search if rate-limit table has a temporary hiccup
     }
   }
 
-  // 2. Ask Gemini if no fresh cached answer was found
+  // 3. Call Gemini for a new answer
   try {
     const apiUrl =
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
@@ -110,7 +162,7 @@ export async function onRequestGet({ request, env }) {
       );
     }
 
-    // 3. Save the fresh answer to D1 cache
+    // 4. Save the fresh answer to D1 cache
     if (env.DB) {
       try {
         await env.DB.prepare(

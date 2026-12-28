@@ -24,11 +24,10 @@
   <header class="top-bar">
     <div id="auth-bar" class="auth-bar">
       <button id="signin-btn" class="auth-btn" type="button">Sign in with Google</button>
-      <div id="user-chip" class="user-chip hidden">
+      <button id="profile-btn" class="user-chip hidden" type="button" aria-label="Open profile and settings">
         <img id="user-avatar" class="user-avatar" alt="Profile photo" referrerpolicy="no-referrer" />
         <span id="user-name" class="user-name"></span>
-        <button id="signout-btn" class="signout-btn" type="button">Sign out</button>
-      </div>
+      </button>
     </div>
   </header>
 
@@ -49,6 +48,86 @@
     <p id="status" class="status" aria-live="polite"></p>
     <section id="results" class="results"></section>
   </main>
+
+  <div id="modal-overlay" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modal-title">Account &amp; Settings</h2>
+        <button id="modal-close" class="icon-btn" type="button" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="tab-row">
+        <button class="tab-btn active" type="button" data-tab="profile">Profile</button>
+        <button class="tab-btn" type="button" data-tab="history">History</button>
+        <button class="tab-btn" type="button" data-tab="settings">Settings</button>
+      </div>
+
+      <section id="tab-profile" class="tab-panel">
+        <div class="avatar-row">
+          <img id="preview-avatar" class="preview-avatar" alt="Your profile picture" referrerpolicy="no-referrer" />
+          <div class="avatar-actions">
+            <label class="secondary-btn file-label">
+              Upload photo
+              <input id="avatar-upload" type="file" accept="image/*" hidden />
+            </label>
+            <button id="reset-avatar-btn" class="secondary-btn" type="button">Use Google photo</button>
+          </div>
+        </div>
+
+        <label class="field-label" for="nickname-input">Nickname</label>
+        <input id="nickname-input" class="text-input" type="text" maxlength="40" placeholder="Enter your nickname" />
+
+        <label class="field-label" for="email-display">Google Email</label>
+        <input id="email-display" class="text-input" type="email" readonly />
+
+        <p id="profile-msg" class="feedback-msg"></p>
+        <button id="save-profile-btn" class="primary-btn" type="button">Save profile</button>
+      </section>
+
+      <section id="tab-history" class="tab-panel hidden">
+        <label class="toggle-row">
+          <span>Save search history</span>
+          <input id="save-history-toggle" type="checkbox" checked />
+        </label>
+
+        <div class="history-header">
+          <span class="field-label">Recent searches</span>
+          <button id="clear-history-btn" class="danger-link" type="button">Clear all</button>
+        </div>
+
+        <div id="history-list" class="history-list"></div>
+      </section>
+
+      <section id="tab-settings" class="tab-panel hidden">
+        <label class="field-label" for="theme-select">Appearance / Theme</label>
+        <select id="theme-select" class="text-input">
+          <option value="system">System default</option>
+          <option value="light">Light mode</option>
+          <option value="dark">Dark mode</option>
+        </select>
+
+        <label class="toggle-row">
+          <span>Open search results in new tab</span>
+          <input id="newtab-toggle" type="checkbox" checked />
+        </label>
+
+        <label class="field-label" for="limit-select">Max results shown</label>
+        <select id="limit-select" class="text-input">
+          <option value="5">5 results</option>
+          <option value="10">10 results</option>
+          <option value="20" selected>20 results</option>
+        </select>
+
+        <p id="settings-msg" class="feedback-msg"></p>
+        <button id="save-settings-btn" class="primary-btn" type="button">Save settings</button>
+
+        <div class="danger-zone">
+          <button id="delete-data-btn" class="danger-btn" type="button">Delete my saved data</button>
+          <button id="signout-btn" class="secondary-btn" type="button">Sign out</button>
+        </div>
+      </section>
+    </div>
+  </div>
 
   <script type="module" src="/app.js"></script>
 </body>

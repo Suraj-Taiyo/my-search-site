@@ -47,6 +47,7 @@ const modalClose = document.getElementById("modal-close");
 const tabButtons = document.querySelectorAll(".tab-btn");
 const tabPanels = {
   profile: document.getElementById("tab-profile"),
+  saved: document.getElementById("tab-saved"),
   history: document.getElementById("tab-history"),
   settings: document.getElementById("tab-settings")
 };
@@ -58,6 +59,9 @@ const nicknameInput = document.getElementById("nickname-input");
 const emailDisplay = document.getElementById("email-display");
 const saveProfileBtn = document.getElementById("save-profile-btn");
 const profileMsg = document.getElementById("profile-msg");
+
+const clearSavedBtn = document.getElementById("clear-saved-btn");
+const savedList = document.getElementById("saved-list");
 
 const saveHistoryToggle = document.getElementById("save-history-toggle");
 const clearHistoryBtn = document.getElementById("clear-history-btn");
@@ -75,10 +79,12 @@ const form = document.getElementById("search-form");
 const input = document.getElementById("search-input");
 const statusEl = document.getElementById("status");
 const resultsEl = document.getElementById("results");
+const chips = document.querySelectorAll(".chip");
 
 let currentUser = null;
 let pendingAvatarDataUrl = null;
 let userFeedback = {};
+let userBookmarks = {};
 let userPrefs = {
   nickname: "",
   avatarUrl: "",
@@ -155,6 +161,19 @@ async function loadUserFeedback(user) {
   }
 }
 
+async function loadUserBookmarks(user) {
+  userBookmarks = {};
+  if (!user) return;
+  try {
+    const snap = await getDocs(collection(db, "users", user.uid, "bookmarks"));
+    snap.forEach((entry) => {
+      userBookmarks[entry.id] = entry.data();
+    });
+  } catch {
+    // Non-blocking
+  }
+}
+
 async function loadUserProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
@@ -190,7 +209,83 @@ async function loadUserProfile(user) {
   }
   pendingAvatarDataUrl = null;
   updateProfileUI();
-  await loadUserFeedback(user);
+  await Promise.all([loadUserFeedback(user), loadUserBookmarks(user)]);
+}
+
+function renderSavedList() {
+  savedList.textContent = "";
+  const entries = Object.entries(userBookmarks);
+
+  if (entries.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "status";
+    empty.textContent = "No saved bookmarks yet. Click ☆ Save on any result!";
+    savedList.appendChild(empty);
+    return;
+  }
+
+  for (const [pageKey, data] of entries) {
+    const row = document.createElement("div");
+    row.className = "history-item";
+
+    const link = document.createElement("a");
+    link.className = "saved-link";
+    link.textContent = data.title || data.url;
+    link.href = isSafeHttpUrl(data.url) ? data.url : "#";
+    if (userPrefs.openInNewTab) {
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+    }
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "history-del";
+    delBtn.setAttribute("aria-label", "Remove bookmark");
+    delBtn.textContent = "×";
+    delBtn.addEventListener("click", async () => {
+      if (!currentUser) return;
+      await deleteDoc(doc(db, "users", currentUser.uid, "bookmarks", pageKey));
+      delete userBookmarks[pageKey];
+      renderSavedList();
+    });
+
+    row.append(link, delBtn);
+    savedList.appendChild(row);
+  }
+}
+
+async function toggleBookmark(item, saveBtn, noteEl) {
+  if (!currentUser) {
+    noteEl.textContent = "Sign in to save bookmarks";
+    return;
+  }
+
+  const pageKey = String(item.id);
+  const ref = doc(db, "users", currentUser.uid, "bookmarks", pageKey);
+
+  try {
+    if (userBookmarks[pageKey]) {
+      await deleteDoc(ref);
+      delete userBookmarks[pageKey];
+      saveBtn.classList.remove("active-save");
+      saveBtn.textContent = "☆ Save";
+      noteEl.textContent = "Removed from Saved";
+    } else {
+      const payload = {
+        title: item.title,
+        url: item.url,
+        snippet: item.snippet,
+        savedAt: serverTimestamp()
+      };
+      await setDoc(ref, payload);
+      userBookmarks[pageKey] = payload;
+      saveBtn.classList.add("active-save");
+      saveBtn.textContent = "★ Saved";
+      noteEl.textContent = "Saved to bookmarks!";
+    }
+  } catch {
+    noteEl.textContent = "Could not update bookmark";
+  }
 }
 
 async function loadHistory() {
@@ -326,11 +421,21 @@ function openModal() {
   settingsMsg.textContent = "";
   modalOverlay.classList.remove("hidden");
   loadHistory();
+  renderSavedList();
 }
 
 function closeModal() {
   modalOverlay.classList.add("hidden");
 }
+
+// Quick suggestion chips
+chips.forEach((chip) => {
+  chip.addEventListener("click", () => {
+    const q = chip.dataset.query || "";
+    input.value = q;
+    runSearch(q);
+  });
+});
 
 // Modal tabs & controls
 profileBtn.addEventListener("click", openModal);
@@ -347,6 +452,7 @@ tabButtons.forEach((btn) => {
       panel.classList.toggle("hidden", key !== target);
     });
     if (target === "history") loadHistory();
+    if (target === "saved") renderSavedList();
   });
 });
 
@@ -391,6 +497,17 @@ saveProfileBtn.addEventListener("click", async () => {
   } catch {
     profileMsg.textContent = "Could not save profile.";
   }
+});
+
+clearSavedBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  if (!confirm("Remove all saved bookmarks?")) return;
+  const snap = await getDocs(collection(db, "users", currentUser.uid, "bookmarks"));
+  await Promise.all(
+    snap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "bookmarks", entry.id)))
+  );
+  userBookmarks = {};
+  renderSavedList();
 });
 
 saveHistoryToggle.addEventListener("change", async () => {
@@ -438,17 +555,23 @@ saveSettingsBtn.addEventListener("click", async () => {
 
 deleteDataBtn.addEventListener("click", async () => {
   if (!currentUser) return;
-  if (!confirm("Delete your saved profile, photo, settings, feedback, and search history?")) return;
-  const historySnap = await getDocs(collection(db, "users", currentUser.uid, "history"));
-  const feedbackSnap = await getDocs(collection(db, "users", currentUser.uid, "feedback"));
+  if (!confirm("Delete your saved profile, photo, bookmarks, settings, feedback, and search history?")) return;
+  const [historySnap, feedbackSnap, bookmarksSnap] = await Promise.all([
+    getDocs(collection(db, "users", currentUser.uid, "history")),
+    getDocs(collection(db, "users", currentUser.uid, "feedback")),
+    getDocs(collection(db, "users", currentUser.uid, "bookmarks"))
+  ]);
   await Promise.all([
     ...historySnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id))),
-    ...feedbackSnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "feedback", entry.id)))
+    ...feedbackSnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "feedback", entry.id))),
+    ...bookmarksSnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "bookmarks", entry.id)))
   ]);
   await deleteDoc(doc(db, "users", currentUser.uid));
   userFeedback = {};
+  userBookmarks = {};
   await loadUserProfile(currentUser);
   loadHistory();
+  renderSavedList();
   settingsMsg.textContent = "All saved data deleted.";
 });
 
@@ -461,116 +584,4 @@ onAuthStateChanged(auth, async (user) => {
     await loadUserProfile(user);
   } else {
     signinBtn.classList.remove("hidden");
-    profileBtn.classList.add("hidden");
-    closeModal();
-    userFeedback = {};
-    userPrefs.theme = "system";
-    applyTheme("system");
-  }
-});
-
-signinBtn.addEventListener("click", async () => {
-  try {
-    await signInWithPopup(auth, provider);
-  } catch {
-    statusEl.textContent = "Sign-in was cancelled or blocked. Please try again.";
-  }
-});
-
-signoutBtn.addEventListener("click", async () => {
-  closeModal();
-  await signOut(auth);
-});
-
-// Search logic
-function renderResults(searchText, results) {
-  resultsEl.textContent = "";
-  const shown = results.slice(0, userPrefs.resultsLimit);
-
-  if (shown.length === 0) {
-    statusEl.textContent = `No results found for "${searchText}".`;
-    return;
-  }
-
-  statusEl.textContent = `Showing ${shown.length} result(s) for "${searchText}".`;
-
-  for (const item of shown) {
-    const card = document.createElement("article");
-    card.className = "result-item";
-
-    const titleLink = document.createElement("a");
-    titleLink.className = "result-title";
-    titleLink.textContent = item.title;
-    titleLink.href = isSafeHttpUrl(item.url) ? item.url : "#";
-    if (userPrefs.openInNewTab) {
-      titleLink.target = "_blank";
-      titleLink.rel = "noopener noreferrer";
-    }
-
-    const urlLine = document.createElement("div");
-    urlLine.className = "result-url";
-    urlLine.textContent = item.url;
-
-    const snippet = document.createElement("p");
-    snippet.className = "result-snippet";
-    snippet.textContent = item.snippet;
-
-    const feedbackRow = document.createElement("div");
-    feedbackRow.className = "feedback-row";
-
-    const upBtn = document.createElement("button");
-    upBtn.type = "button";
-    upBtn.className = "feedback-btn";
-    upBtn.textContent = "👍 Helpful";
-
-    const downBtn = document.createElement("button");
-    downBtn.type = "button";
-    downBtn.className = "feedback-btn";
-    downBtn.textContent = "👎 Not helpful";
-
-    const noteEl = document.createElement("span");
-    noteEl.className = "feedback-note";
-
-    const saved = userFeedback[String(item.id)];
-    if (saved === "up") upBtn.classList.add("active-up");
-    if (saved === "down") downBtn.classList.add("active-down");
-
-    upBtn.addEventListener("click", () =>
-      setResultFeedback(item, "up", upBtn, downBtn, noteEl, searchText)
-    );
-    downBtn.addEventListener("click", () =>
-      setResultFeedback(item, "down", upBtn, downBtn, noteEl, searchText)
-    );
-
-    feedbackRow.append(upBtn, downBtn, noteEl);
-    card.append(titleLink, urlLine, snippet, feedbackRow);
-    resultsEl.appendChild(card);
-  }
-}
-
-async function runSearch(rawQuery) {
-  const cleanQuery = rawQuery.trim();
-  if (!cleanQuery) return;
-
-  statusEl.textContent = "Searching...";
-  resultsEl.textContent = "";
-  saveSearchToHistory(cleanQuery);
-
-  try {
-    const res = await fetch(`/api/search?q=${encodeURIComponent(cleanQuery)}`);
-    const data = await res.json();
-
-    if (!res.ok) {
-      throw new Error(data.error || "Request failed");
-    }
-
-    renderResults(cleanQuery, data.results || []);
-  } catch {
-    statusEl.textContent = "Something went wrong. Please try again.";
-  }
-}
-
-form.addEventListener("submit", (e) => {
-  e.preventDefault();
-  runSearch(input.value);
-});
+    profileBtn.classList.add

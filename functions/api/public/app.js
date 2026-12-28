@@ -78,6 +78,7 @@ const resultsEl = document.getElementById("results");
 
 let currentUser = null;
 let pendingAvatarDataUrl = null;
+let userFeedback = {};
 let userPrefs = {
   nickname: "",
   avatarUrl: "",
@@ -138,6 +139,22 @@ function updateProfileUI() {
   applyTheme(userPrefs.theme);
 }
 
+async function loadUserFeedback(user) {
+  userFeedback = {};
+  if (!user) return;
+  try {
+    const snap = await getDocs(collection(db, "users", user.uid, "feedback"));
+    snap.forEach((entry) => {
+      const val = entry.data()?.rating;
+      if (val === "up" || val === "down") {
+        userFeedback[entry.id] = val;
+      }
+    });
+  } catch {
+    // Non-blocking
+  }
+}
+
 async function loadUserProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
@@ -173,6 +190,7 @@ async function loadUserProfile(user) {
   }
   pendingAvatarDataUrl = null;
   updateProfileUI();
+  await loadUserFeedback(user);
 }
 
 async function loadHistory() {
@@ -240,6 +258,41 @@ async function saveSearchToHistory(searchText) {
     });
   } catch {
     // Non-blocking if offline
+  }
+}
+
+async function setResultFeedback(item, rating, upBtn, downBtn, noteEl, searchText) {
+  if (!currentUser) {
+    noteEl.textContent = "Sign in to save feedback";
+    return;
+  }
+
+  const pageKey = String(item.id);
+  const current = userFeedback[pageKey];
+  const ref = doc(db, "users", currentUser.uid, "feedback", pageKey);
+
+  try {
+    if (current === rating) {
+      await deleteDoc(ref);
+      delete userFeedback[pageKey];
+      upBtn.classList.remove("active-up");
+      downBtn.classList.remove("active-down");
+      noteEl.textContent = "Feedback removed";
+    } else {
+      await setDoc(ref, {
+        rating,
+        title: item.title,
+        url: item.url,
+        query: searchText,
+        updatedAt: serverTimestamp()
+      });
+      userFeedback[pageKey] = rating;
+      upBtn.classList.toggle("active-up", rating === "up");
+      downBtn.classList.toggle("active-down", rating === "down");
+      noteEl.textContent = "Thanks for the feedback!";
+    }
+  } catch {
+    noteEl.textContent = "Could not save feedback";
   }
 }
 
@@ -385,12 +438,15 @@ saveSettingsBtn.addEventListener("click", async () => {
 
 deleteDataBtn.addEventListener("click", async () => {
   if (!currentUser) return;
-  if (!confirm("Delete your saved profile, photo, settings, and search history?")) return;
-  const snap = await getDocs(collection(db, "users", currentUser.uid, "history"));
-  await Promise.all(
-    snap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id)))
-  );
+  if (!confirm("Delete your saved profile, photo, settings, feedback, and search history?")) return;
+  const historySnap = await getDocs(collection(db, "users", currentUser.uid, "history"));
+  const feedbackSnap = await getDocs(collection(db, "users", currentUser.uid, "feedback"));
+  await Promise.all([
+    ...historySnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id))),
+    ...feedbackSnap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "feedback", entry.id)))
+  ]);
   await deleteDoc(doc(db, "users", currentUser.uid));
+  userFeedback = {};
   await loadUserProfile(currentUser);
   loadHistory();
   settingsMsg.textContent = "All saved data deleted.";
@@ -407,6 +463,7 @@ onAuthStateChanged(auth, async (user) => {
     signinBtn.classList.remove("hidden");
     profileBtn.classList.add("hidden");
     closeModal();
+    userFeedback = {};
     userPrefs.theme = "system";
     applyTheme("system");
   }
@@ -458,7 +515,35 @@ function renderResults(searchText, results) {
     snippet.className = "result-snippet";
     snippet.textContent = item.snippet;
 
-    card.append(titleLink, urlLine, snippet);
+    const feedbackRow = document.createElement("div");
+    feedbackRow.className = "feedback-row";
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "feedback-btn";
+    upBtn.textContent = "👍 Helpful";
+
+    const downBtn = document.createElement("button");
+    downBtn.type = "button";
+    downBtn.className = "feedback-btn";
+    downBtn.textContent = "👎 Not helpful";
+
+    const noteEl = document.createElement("span");
+    noteEl.className = "feedback-note";
+
+    const saved = userFeedback[String(item.id)];
+    if (saved === "up") upBtn.classList.add("active-up");
+    if (saved === "down") downBtn.classList.add("active-down");
+
+    upBtn.addEventListener("click", () =>
+      setResultFeedback(item, "up", upBtn, downBtn, noteEl, searchText)
+    );
+    downBtn.addEventListener("click", () =>
+      setResultFeedback(item, "down", upBtn, downBtn, noteEl, searchText)
+    );
+
+    feedbackRow.append(upBtn, downBtn, noteEl);
+    card.append(titleLink, urlLine, snippet, feedbackRow);
     resultsEl.appendChild(card);
   }
 }

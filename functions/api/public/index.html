@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuickFind – Fast Web Search</title>
+  <meta name="description" content="Search indexed documentation and web resources quickly with QuickFind." />
+  <meta name="robots" content="index, follow" />
+  <link rel="canonical" href="https://your-project.pages.dev/" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="QuickFind – Fast Web Search" />
+  <meta property="og:description" content="Search indexed documentation and web resources quickly with QuickFind." />
+  <meta property="og:url" content="https://your-project.pages.dev/" />
+
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="QuickFind – Fast Web Search" />
+  <meta name="twitter:description" content="Search indexed documentation and web resources quickly with QuickFind." />
+
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1 class="logo">Quick<span>Find</span></h1>
+
+    <form id="search-form" class="search-bar" autocomplete="off">
+      <input
+        id="search-input"
+        type="search"
+        placeholder="Search pages (try: cloudflare, sql, web)..."
+        aria-label="Search query"
+        required
+      />
+      <button type="submit">Search</button>
+    </form>
+
+    <p id="status" class="status" aria-live="polite"></p>
+    <section id="results" class="results"></section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

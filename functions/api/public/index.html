@@ -45,6 +45,15 @@
       <button type="submit">Search</button>
     </form>
 
+    <div class="chip-row" aria-label="Quick search suggestions">
+      <button class="chip" type="button" data-query="ai">AI</button>
+      <button class="chip" type="button" data-query="india">India</button>
+      <button class="chip" type="button" data-query="coding">Coding</button>
+      <button class="chip" type="button" data-query="news">News</button>
+      <button class="chip" type="button" data-query="cloudflare">Cloudflare</button>
+      <button class="chip" type="button" data-query="space">Space</button>
+    </div>
+
     <p id="status" class="status" aria-live="polite"></p>
     <section id="results" class="results"></section>
   </main>
@@ -58,6 +67,7 @@
 
       <div class="tab-row">
         <button class="tab-btn active" type="button" data-tab="profile">Profile</button>
+        <button class="tab-btn" type="button" data-tab="saved">Saved</button>
         <button class="tab-btn" type="button" data-tab="history">History</button>
         <button class="tab-btn" type="button" data-tab="settings">Settings</button>
       </div>
@@ -82,6 +92,15 @@
 
         <p id="profile-msg" class="feedback-msg"></p>
         <button id="save-profile-btn" class="primary-btn" type="button">Save profile</button>
+      </section>
+
+      <section id="tab-saved" class="tab-panel hidden">
+        <div class="history-header">
+          <span class="field-label">Saved bookmarks</span>
+          <button id="clear-saved-btn" class="danger-link" type="button">Clear all</button>
+        </div>
+
+        <div id="saved-list" class="history-list"></div>
       </section>
 
       <section id="tab-history" class="tab-panel hidden">

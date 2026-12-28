@@ -6,6 +6,20 @@ import {
   signOut,
   onAuthStateChanged
 } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  collection,
+  addDoc,
+  getDocs,
+  query as fsQuery,
+  orderBy,
+  limit,
+  serverTimestamp
+} from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyBzwjJ2_SXSahguMnxXYnTo7c-eT4M31vk",
@@ -19,48 +33,59 @@ const firebaseConfig = {
 
 const firebaseApp = initializeApp(firebaseConfig);
 const auth = getAuth(firebaseApp);
+const db = getFirestore(firebaseApp);
 const provider = new GoogleAuthProvider();
 
+// UI references
 const signinBtn = document.getElementById("signin-btn");
-const signoutBtn = document.getElementById("signout-btn");
-const userChip = document.getElementById("user-chip");
+const profileBtn = document.getElementById("profile-btn");
 const userAvatar = document.getElementById("user-avatar");
 const userName = document.getElementById("user-name");
 
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    signinBtn.classList.add("hidden");
-    userChip.classList.remove("hidden");
-    userName.textContent = user.displayName || user.email || "Account";
-    if (user.photoURL) {
-      userAvatar.src = user.photoURL;
-      userAvatar.classList.remove("hidden");
-    } else {
-      userAvatar.classList.add("hidden");
-    }
-  } else {
-    signinBtn.classList.remove("hidden");
-    userChip.classList.add("hidden");
-    userAvatar.removeAttribute("src");
-  }
-});
+const modalOverlay = document.getElementById("modal-overlay");
+const modalClose = document.getElementById("modal-close");
+const tabButtons = document.querySelectorAll(".tab-btn");
+const tabPanels = {
+  profile: document.getElementById("tab-profile"),
+  history: document.getElementById("tab-history"),
+  settings: document.getElementById("tab-settings")
+};
 
-signinBtn.addEventListener("click", async () => {
-  try {
-    await signInWithPopup(auth, provider);
-  } catch (err) {
-    statusEl.textContent = "Sign-in was cancelled or blocked. Please try again.";
-  }
-});
+const previewAvatar = document.getElementById("preview-avatar");
+const avatarUpload = document.getElementById("avatar-upload");
+const resetAvatarBtn = document.getElementById("reset-avatar-btn");
+const nicknameInput = document.getElementById("nickname-input");
+const emailDisplay = document.getElementById("email-display");
+const saveProfileBtn = document.getElementById("save-profile-btn");
+const profileMsg = document.getElementById("profile-msg");
 
-signoutBtn.addEventListener("click", async () => {
-  await signOut(auth);
-});
+const saveHistoryToggle = document.getElementById("save-history-toggle");
+const clearHistoryBtn = document.getElementById("clear-history-btn");
+const historyList = document.getElementById("history-list");
+
+const themeSelect = document.getElementById("theme-select");
+const newtabToggle = document.getElementById("newtab-toggle");
+const limitSelect = document.getElementById("limit-select");
+const saveSettingsBtn = document.getElementById("save-settings-btn");
+const settingsMsg = document.getElementById("settings-msg");
+const deleteDataBtn = document.getElementById("delete-data-btn");
+const signoutBtn = document.getElementById("signout-btn");
 
 const form = document.getElementById("search-form");
 const input = document.getElementById("search-input");
 const statusEl = document.getElementById("status");
 const resultsEl = document.getElementById("results");
+
+let currentUser = null;
+let pendingAvatarDataUrl = null;
+let userPrefs = {
+  nickname: "",
+  avatarUrl: "",
+  theme: "system",
+  saveHistory: true,
+  openInNewTab: true,
+  resultsLimit: 20
+};
 
 function isSafeHttpUrl(rawUrl) {
   try {
@@ -71,17 +96,348 @@ function isSafeHttpUrl(rawUrl) {
   }
 }
 
-function renderResults(query, results) {
-  resultsEl.textContent = "";
+function isSafeAvatarSrc(src) {
+  if (!src) return false;
+  if (src.startsWith("data:image/jpeg;base64,") || src.startsWith("data:image/png;base64,")) {
+    return true;
+  }
+  return isSafeHttpUrl(src);
+}
 
-  if (results.length === 0) {
-    statusEl.textContent = `No results found for "${query}".`;
+function applyTheme(theme) {
+  if (theme === "light" || theme === "dark") {
+    document.documentElement.setAttribute("data-theme", theme);
+  } else {
+    document.documentElement.removeAttribute("data-theme");
+  }
+}
+
+function updateProfileUI() {
+  if (!currentUser) return;
+  const display = userPrefs.nickname || currentUser.displayName || currentUser.email || "Account";
+  const avatar = userPrefs.avatarUrl || currentUser.photoURL || "";
+
+  userName.textContent = display;
+  nicknameInput.value = userPrefs.nickname || currentUser.displayName || "";
+  emailDisplay.value = currentUser.email || "";
+
+  if (isSafeAvatarSrc(avatar)) {
+    userAvatar.src = avatar;
+    userAvatar.classList.remove("hidden");
+    previewAvatar.src = avatar;
+    previewAvatar.classList.remove("hidden");
+  } else {
+    userAvatar.classList.add("hidden");
+    previewAvatar.classList.add("hidden");
+  }
+
+  themeSelect.value = userPrefs.theme;
+  saveHistoryToggle.checked = userPrefs.saveHistory;
+  newtabToggle.checked = userPrefs.openInNewTab;
+  limitSelect.value = String(userPrefs.resultsLimit);
+  applyTheme(userPrefs.theme);
+}
+
+async function loadUserProfile(user) {
+  try {
+    const snap = await getDoc(doc(db, "users", user.uid));
+    if (snap.exists()) {
+      const data = snap.data();
+      userPrefs = {
+        nickname: data.nickname || "",
+        avatarUrl: data.avatarUrl || "",
+        theme: data.theme || "system",
+        saveHistory: data.saveHistory !== false,
+        openInNewTab: data.openInNewTab !== false,
+        resultsLimit: Number(data.resultsLimit) || 20
+      };
+    } else {
+      userPrefs = {
+        nickname: user.displayName || "",
+        avatarUrl: user.photoURL || "",
+        theme: "system",
+        saveHistory: true,
+        openInNewTab: true,
+        resultsLimit: 20
+      };
+    }
+  } catch {
+    userPrefs = {
+      nickname: user.displayName || "",
+      avatarUrl: user.photoURL || "",
+      theme: "system",
+      saveHistory: true,
+      openInNewTab: true,
+      resultsLimit: 20
+    };
+  }
+  pendingAvatarDataUrl = null;
+  updateProfileUI();
+}
+
+async function loadHistory() {
+  historyList.textContent = "";
+  if (!currentUser) return;
+
+  try {
+    const q = fsQuery(
+      collection(db, "users", currentUser.uid, "history"),
+      orderBy("createdAt", "desc"),
+      limit(30)
+    );
+    const snap = await getDocs(q);
+
+    if (snap.empty) {
+      const empty = document.createElement("p");
+      empty.className = "status";
+      empty.textContent = "No saved searches yet.";
+      historyList.appendChild(empty);
+      return;
+    }
+
+    snap.forEach((entry) => {
+      const data = entry.data();
+      const row = document.createElement("div");
+      row.className = "history-item";
+
+      const queryBtn = document.createElement("button");
+      queryBtn.type = "button";
+      queryBtn.className = "history-query";
+      queryBtn.textContent = data.query;
+      queryBtn.addEventListener("click", () => {
+        input.value = data.query;
+        closeModal();
+        runSearch(data.query);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "history-del";
+      delBtn.setAttribute("aria-label", "Delete search");
+      delBtn.textContent = "×";
+      delBtn.addEventListener("click", async () => {
+        await deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id));
+        loadHistory();
+      });
+
+      row.append(queryBtn, delBtn);
+      historyList.appendChild(row);
+    });
+  } catch {
+    const err = document.createElement("p");
+    err.className = "status";
+    err.textContent = "Could not load search history.";
+    historyList.appendChild(err);
+  }
+}
+
+async function saveSearchToHistory(searchText) {
+  if (!currentUser || !userPrefs.saveHistory) return;
+  try {
+    await addDoc(collection(db, "users", currentUser.uid, "history"), {
+      query: searchText,
+      createdAt: serverTimestamp()
+    });
+  } catch {
+    // Non-blocking if offline
+  }
+}
+
+function resizeImageToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 128;
+        const canvas = document.createElement("canvas");
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext("2d");
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        resolve(canvas.toDataURL("image/jpeg", 0.78));
+      };
+      img.onerror = reject;
+      img.src = reader.result;
+    };
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+function openModal() {
+  profileMsg.textContent = "";
+  settingsMsg.textContent = "";
+  modalOverlay.classList.remove("hidden");
+  loadHistory();
+}
+
+function closeModal() {
+  modalOverlay.classList.add("hidden");
+}
+
+// Modal tabs & controls
+profileBtn.addEventListener("click", openModal);
+modalClose.addEventListener("click", closeModal);
+modalOverlay.addEventListener("click", (e) => {
+  if (e.target === modalOverlay) closeModal();
+});
+
+tabButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    const target = btn.dataset.tab;
+    tabButtons.forEach((b) => b.classList.toggle("active", b === btn));
+    Object.entries(tabPanels).forEach(([key, panel]) => {
+      panel.classList.toggle("hidden", key !== target);
+    });
+    if (target === "history") loadHistory();
+  });
+});
+
+avatarUpload.addEventListener("change", async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const dataUrl = await resizeImageToDataUrl(file);
+    pendingAvatarDataUrl = dataUrl;
+    previewAvatar.src = dataUrl;
+    previewAvatar.classList.remove("hidden");
+    profileMsg.textContent = "Photo ready—click Save profile to keep it.";
+  } catch {
+    profileMsg.textContent = "Could not load that image.";
+  }
+});
+
+resetAvatarBtn.addEventListener("click", () => {
+  pendingAvatarDataUrl = currentUser?.photoURL || "";
+  if (pendingAvatarDataUrl) {
+    previewAvatar.src = pendingAvatarDataUrl;
+    previewAvatar.classList.remove("hidden");
+  }
+  profileMsg.textContent = "Reset to Google photo—click Save profile.";
+});
+
+saveProfileBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  const nickname = nicknameInput.value.trim().slice(0, 40);
+  const avatarUrl = pendingAvatarDataUrl !== null ? pendingAvatarDataUrl : userPrefs.avatarUrl;
+  try {
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      { nickname, avatarUrl, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    userPrefs.nickname = nickname;
+    userPrefs.avatarUrl = avatarUrl;
+    pendingAvatarDataUrl = null;
+    updateProfileUI();
+    profileMsg.textContent = "Profile saved!";
+  } catch {
+    profileMsg.textContent = "Could not save profile.";
+  }
+});
+
+saveHistoryToggle.addEventListener("change", async () => {
+  if (!currentUser) return;
+  userPrefs.saveHistory = saveHistoryToggle.checked;
+  await setDoc(
+    doc(db, "users", currentUser.uid),
+    { saveHistory: userPrefs.saveHistory },
+    { merge: true }
+  );
+});
+
+clearHistoryBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  if (!confirm("Delete all saved search history?")) return;
+  const snap = await getDocs(collection(db, "users", currentUser.uid, "history"));
+  await Promise.all(
+    snap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id)))
+  );
+  loadHistory();
+});
+
+themeSelect.addEventListener("change", () => applyTheme(themeSelect.value));
+
+saveSettingsBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  const theme = themeSelect.value;
+  const openInNewTab = newtabToggle.checked;
+  const resultsLimit = Number(limitSelect.value) || 20;
+  try {
+    await setDoc(
+      doc(db, "users", currentUser.uid),
+      { theme, openInNewTab, resultsLimit, updatedAt: serverTimestamp() },
+      { merge: true }
+    );
+    userPrefs.theme = theme;
+    userPrefs.openInNewTab = openInNewTab;
+    userPrefs.resultsLimit = resultsLimit;
+    applyTheme(theme);
+    settingsMsg.textContent = "Settings saved!";
+  } catch {
+    settingsMsg.textContent = "Could not save settings.";
+  }
+});
+
+deleteDataBtn.addEventListener("click", async () => {
+  if (!currentUser) return;
+  if (!confirm("Delete your saved profile, photo, settings, and search history?")) return;
+  const snap = await getDocs(collection(db, "users", currentUser.uid, "history"));
+  await Promise.all(
+    snap.docs.map((entry) => deleteDoc(doc(db, "users", currentUser.uid, "history", entry.id)))
+  );
+  await deleteDoc(doc(db, "users", currentUser.uid));
+  await loadUserProfile(currentUser);
+  loadHistory();
+  settingsMsg.textContent = "All saved data deleted.";
+});
+
+// Auth listeners
+onAuthStateChanged(auth, async (user) => {
+  currentUser = user;
+  if (user) {
+    signinBtn.classList.add("hidden");
+    profileBtn.classList.remove("hidden");
+    await loadUserProfile(user);
+  } else {
+    signinBtn.classList.remove("hidden");
+    profileBtn.classList.add("hidden");
+    closeModal();
+    userPrefs.theme = "system";
+    applyTheme("system");
+  }
+});
+
+signinBtn.addEventListener("click", async () => {
+  try {
+    await signInWithPopup(auth, provider);
+  } catch {
+    statusEl.textContent = "Sign-in was cancelled or blocked. Please try again.";
+  }
+});
+
+signoutBtn.addEventListener("click", async () => {
+  closeModal();
+  await signOut(auth);
+});
+
+// Search logic
+function renderResults(searchText, results) {
+  resultsEl.textContent = "";
+  const shown = results.slice(0, userPrefs.resultsLimit);
+
+  if (shown.length === 0) {
+    statusEl.textContent = `No results found for "${searchText}".`;
     return;
   }
 
-  statusEl.textContent = `Showing ${results.length} result(s) for "${query}".`;
+  statusEl.textContent = `Showing ${shown.length} result(s) for "${searchText}".`;
 
-  for (const item of results) {
+  for (const item of shown) {
     const card = document.createElement("article");
     card.className = "result-item";
 
@@ -89,8 +445,10 @@ function renderResults(query, results) {
     titleLink.className = "result-title";
     titleLink.textContent = item.title;
     titleLink.href = isSafeHttpUrl(item.url) ? item.url : "#";
-    titleLink.target = "_blank";
-    titleLink.rel = "noopener noreferrer";
+    if (userPrefs.openInNewTab) {
+      titleLink.target = "_blank";
+      titleLink.rel = "noopener noreferrer";
+    }
 
     const urlLine = document.createElement("div");
     urlLine.className = "result-url";
@@ -105,12 +463,13 @@ function renderResults(query, results) {
   }
 }
 
-async function runSearch(query) {
-  const cleanQuery = query.trim();
+async function runSearch(rawQuery) {
+  const cleanQuery = rawQuery.trim();
   if (!cleanQuery) return;
 
   statusEl.textContent = "Searching...";
   resultsEl.textContent = "";
+  saveSearchToHistory(cleanQuery);
 
   try {
     const res = await fetch(`/api/search?q=${encodeURIComponent(cleanQuery)}`);
@@ -121,7 +480,7 @@ async function runSearch(query) {
     }
 
     renderResults(cleanQuery, data.results || []);
-  } catch (err) {
+  } catch {
     statusEl.textContent = "Something went wrong. Please try again.";
   }
 }

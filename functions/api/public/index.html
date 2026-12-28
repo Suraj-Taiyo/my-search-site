@@ -6,12 +6,12 @@
   <title>QuickFind – Fast Web Search</title>
   <meta name="description" content="Search indexed documentation and web resources quickly with QuickFind." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://your-project.pages.dev/" />
+  <link rel="canonical" href="https://my-search-site.pages.dev/" />
 
   <meta property="og:type" content="website" />
   <meta property="og:title" content="QuickFind – Fast Web Search" />
   <meta property="og:description" content="Search indexed documentation and web resources quickly with QuickFind." />
-  <meta property="og:url" content="https://your-project.pages.dev/" />
+  <meta property="og:url" content="https://my-search-site.pages.dev/" />
 
   <meta name="twitter:card" content="summary" />
   <meta name="twitter:title" content="QuickFind – Fast Web Search" />
@@ -21,6 +21,17 @@
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
+  <header class="top-bar">
+    <div id="auth-bar" class="auth-bar">
+      <button id="signin-btn" class="auth-btn" type="button">Sign in with Google</button>
+      <div id="user-chip" class="user-chip hidden">
+        <img id="user-avatar" class="user-avatar" alt="Profile photo" referrerpolicy="no-referrer" />
+        <span id="user-name" class="user-name"></span>
+        <button id="signout-btn" class="signout-btn" type="button">Sign out</button>
+      </div>
+    </div>
+  </header>
+
   <main class="container">
     <h1 class="logo">Quick<span>Find</span></h1>
 
@@ -39,6 +50,6 @@
     <section id="results" class="results"></section>
   </main>
 
-  <script src="/app.js"></script>
+  <script type="module" src="/app.js"></script>
 </body>
 </html>

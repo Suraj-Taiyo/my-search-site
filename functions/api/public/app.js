@@ -2831,31 +2831,32 @@ form.addEventListener("submit", (e) => {
 
 
 // ===== QuickFind Fix: Pretty Markdown Formatting + Vision Context for Follow-Ups =====
+// ===== QuickFind Fix: Pretty Markdown Formatting + Clean LaTeX + Vision Context =====
 (function initPrettyAiAndVisionContext() {
   if (window.__qfPrettyAiInstalled) return;
   window.__qfPrettyAiInstalled = true;
 
-  // Track the latest uploaded image/file answer so follow-ups know what "this" is
   let lastVisionAnswer = "";
 
-  // Intercept /api/vision responses to save context, and /api/ask to include it
   const origFetch = window.fetch.bind(window);
   window.fetch = async (input, init) => {
     const urlStr = typeof input === "string" ? input : input?.url || "";
 
-    // Attach recent uploaded-file context to follow-up /api/ask POST requests
     if (urlStr.includes("/api/ask") && init && init.method === "POST" && lastVisionAnswer) {
       try {
         const body = JSON.parse(init.body || "{}");
-        const hasHistory = Array.isArray(body.history) && body.history.length > 0;
-        if (hasHistory || /this|that|above|image|photo|code|file|it\b/i.test(body.query || "")) {
-          body.history = [
-            { role: "user", text: "I just uploaded an image or file for analysis." },
-            { role: "model", text: lastVisionAnswer.slice(0, 1800) },
-            ...(Array.isArray(body.history) ? body.history : []),
-          ].slice(-6);
-          init = { ...init, body: JSON.stringify(body) };
-        }
+        body.history = [
+          {
+            role: "user",
+            text:
+              "For context, here is the already-extracted analysis of my uploaded image/file. " +
+              "Answer my follow-up directly based on this analysis (do not ask me to re-upload):\n\n" +
+              lastVisionAnswer.slice(0, 2200),
+          },
+          { role: "model", text: "Understood! I will answer your follow-up directly using that analysis." },
+          ...(Array.isArray(body.history) ? body.history : []),
+        ].slice(-6);
+        init = { ...init, body: JSON.stringify(body) };
       } catch {}
     }
 
@@ -2870,7 +2871,6 @@ form.addEventListener("submit", (e) => {
     return res;
   };
 
-  // Clear saved vision context when starting a new main search
   const searchForm = document.getElementById("search-form");
   if (searchForm) {
     searchForm.addEventListener("submit", () => {
@@ -2878,14 +2878,26 @@ form.addEventListener("submit", (e) => {
     });
   }
 
-  // XSS-safe inline Markdown parser (bold, italic, inline code)
+  function cleanLatex(str) {
+    return str
+      .replace(/\$\\rightarrow\$/g, "→")
+      .replace(/\\rightarrow/g, "→")
+      .replace(/\$\\leftarrow\$/g, "←")
+      .replace(/\\leftarrow/g, "←")
+      .replace(/\\times/g, "×")
+      .replace(/\\div/g, "÷")
+      .replace(/\\%/g, "%")
+      .replace(/\$([^$\n]{1,40})\$/g, "$1");
+  }
+
   function appendFormattedInline(parent, text) {
+    const cleaned = cleanLatex(text);
     const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
     let lastIndex = 0;
     let match;
-    while ((match = regex.exec(text)) !== null) {
+    while ((match = regex.exec(cleaned)) !== null) {
       if (match.index > lastIndex) {
-        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+        parent.appendChild(document.createTextNode(cleaned.slice(lastIndex, match.index)));
       }
       const token = match[0];
       if (token.startsWith("**") && token.endsWith("**")) {
@@ -2905,18 +2917,17 @@ form.addEventListener("submit", (e) => {
       }
       lastIndex = regex.lastIndex;
     }
-    if (lastIndex < text.length) {
-      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    if (lastIndex < cleaned.length) {
+      parent.appendChild(document.createTextNode(cleaned.slice(lastIndex)));
     }
   }
 
   function formatElement(el) {
     if (!el || el.dataset.qfFormatted === "1") return;
-    // Skip elements that already contain code-block wrappers
     if (el.querySelector(".code-block-wrap, pre")) return;
     const raw = (el.textContent || "").trim();
     if (!raw || raw.startsWith("Analyzing ") || raw.startsWith("Thinking")) return;
-    if (!/(^|\n)#{1,4}\s|\*\*|`|\n-\s|\n\*\s|\n\d+\.\s|---/.test(raw)) return;
+    if (!/(^|\n)#{1,4}\s|\*\*|`|\n-\s|\n\*\s|\n\d+\.\s|---|\\rightarrow|\\times/.test(raw)) return;
 
     el.dataset.qfFormatted = "1";
     el.textContent = "";
@@ -2992,7 +3003,6 @@ form.addEventListener("submit", (e) => {
     flushList();
   }
 
-  // Watch #ai-text and follow-up AI bubbles automatically
   const aiBox = document.getElementById("ai-box");
   if (aiBox) {
     const obs = new MutationObserver(() => {
@@ -3003,7 +3013,6 @@ form.addEventListener("submit", (e) => {
     obs.observe(aiBox, { childList: true, subtree: true, characterData: true });
   }
 })();
-
 
 // ===== QuickFind Step 6C: Collapsible Trending Box + Stronger Markdown/Context Fix =====
 (function initCollapsibleTrendingAndFix() {

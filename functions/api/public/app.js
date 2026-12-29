@@ -1303,3 +1303,230 @@ form.addEventListener("submit", (e) => {
     }
   });
 })();
+
+// --- Google-Style Search Tabs (All | Images | Videos | News | Maps) + Live Photos ---
+(function initSearchTabsAndImages() {
+  const aiBox = document.getElementById("ai-box");
+  const weatherBox = document.getElementById("weather-box");
+  const resultsEl = document.getElementById("results");
+  const statusEl = document.getElementById("status");
+  const mainForm = document.querySelector("form");
+  const mainInput = mainForm ? mainForm.querySelector('input[type="search"], input[type="text"], input') : null;
+  if (!aiBox || !mainForm || !mainInput) return;
+
+  const anchor = weatherBox || aiBox;
+  let currentQuery = "";
+  let activeTab = "all";
+  let cachedImages = [];
+
+  // 1. Build Tabs bar
+  const tabsBar = document.createElement("nav");
+  tabsBar.className = "qf-tabs hidden";
+  tabsBar.setAttribute("aria-label", "Search categories");
+
+  const tabDefs = [
+    { id: "all", label: "All" },
+    { id: "images", label: "Images" },
+    { id: "videos", label: "Videos" },
+    { id: "news", label: "News" },
+    { id: "maps", label: "Maps" },
+  ];
+
+  const tabButtons = {};
+  for (const def of tabDefs) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = def.id === "all" ? "qf-tab active" : "qf-tab";
+    btn.textContent = def.label;
+    btn.addEventListener("click", () => switchTab(def.id));
+    tabsBar.appendChild(btn);
+    tabButtons[def.id] = btn;
+  }
+
+  // 2. Inline photo strip box (shown in "All" view)
+  const imgStripBox = document.createElement("section");
+  imgStripBox.className = "ai-box hidden";
+  const imgStripHeader = document.createElement("div");
+  imgStripHeader.className = "ai-header";
+  imgStripHeader.textContent = "🖼️ Related Images";
+  const imgStrip = document.createElement("div");
+  imgStrip.className = "qf-img-strip";
+  const seeAllBtn = document.createElement("button");
+  seeAllBtn.type = "button";
+  seeAllBtn.className = "chip";
+  seeAllBtn.textContent = "View all images →";
+  seeAllBtn.style.marginTop = "10px";
+  seeAllBtn.addEventListener("click", () => switchTab("images"));
+  imgStripBox.appendChild(imgStripHeader);
+  imgStripBox.appendChild(imgStrip);
+  imgStripBox.appendChild(seeAllBtn);
+
+  // 3. Dedicated tab panel (used for Images / Videos / News / Maps)
+  const tabPanel = document.createElement("section");
+  tabPanel.className = "ai-box hidden";
+
+  anchor.insertAdjacentElement("beforebegin", tabsBar);
+  aiBox.insertAdjacentElement("beforebegin", imgStripBox);
+  tabsBar.insertAdjacentElement("afterend", tabPanel);
+
+  function buildImageCard(img) {
+    const a = document.createElement("a");
+    a.className = "qf-img-card";
+    a.href = img.url.startsWith("https://") ? img.url : "#";
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    const el = document.createElement("img");
+    el.src = img.thumb;
+    el.alt = img.title || "Search image";
+    el.loading = "lazy";
+
+    const cap = document.createElement("span");
+    cap.className = "qf-img-caption";
+    cap.textContent = img.title || "Image";
+
+    a.appendChild(el);
+    a.appendChild(cap);
+    return a;
+  }
+
+  function makeExtLink(label, href) {
+    const a = document.createElement("a");
+    a.className = "chip";
+    a.href = href;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.textContent = label;
+    a.style.textDecoration = "none";
+    return a;
+  }
+
+  function renderStrip() {
+    imgStrip.textContent = "";
+    if (!cachedImages.length) {
+      imgStripBox.classList.add("hidden");
+      return;
+    }
+    for (const img of cachedImages.slice(0, 4)) {
+      imgStrip.appendChild(buildImageCard(img));
+    }
+    if (activeTab === "all") imgStripBox.classList.remove("hidden");
+  }
+
+  function renderTabPanel() {
+    tabPanel.textContent = "";
+    if (activeTab === "all" || !currentQuery) {
+      tabPanel.classList.add("hidden");
+      return;
+    }
+
+    const encoded = encodeURIComponent(currentQuery);
+    const header = document.createElement("div");
+    header.className = "ai-header";
+    tabPanel.appendChild(header);
+
+    if (activeTab === "images") {
+      header.textContent = `🖼️ Images for "${currentQuery}"`;
+      if (!cachedImages.length) {
+        const msg = document.createElement("p");
+        msg.className = "ai-text";
+        msg.textContent = "No free Wikimedia photos found for this query.";
+        tabPanel.appendChild(msg);
+      } else {
+        const grid = document.createElement("div");
+        grid.className = "qf-img-grid";
+        for (const img of cachedImages) {
+          grid.appendChild(buildImageCard(img));
+        }
+        tabPanel.appendChild(grid);
+      }
+    } else if (activeTab === "videos") {
+      header.textContent = `🎬 Videos for "${currentQuery}"`;
+      const p = document.createElement("p");
+      p.className = "ai-text";
+      p.textContent = "Open video search results for this topic:";
+      const links = document.createElement("div");
+      links.className = "qf-tab-panel-links";
+      links.appendChild(makeExtLink("Search on YouTube →", `https://www.youtube.com/results?search_query=${encoded}`));
+      links.appendChild(makeExtLink("Tutorials on YouTube →", `https://www.youtube.com/results?search_query=${encodeURIComponent(currentQuery + " tutorial")}`));
+      tabPanel.appendChild(p);
+      tabPanel.appendChild(links);
+    } else if (activeTab === "news") {
+      header.textContent = `📰 News for "${currentQuery}"`;
+      const p = document.createElement("p");
+      p.className = "ai-text";
+      p.textContent = "Open live headlines and recent coverage:";
+      const links = document.createElement("div");
+      links.className = "qf-tab-panel-links";
+      links.appendChild(makeExtLink("Google News →", `https://news.google.com/search?q=${encoded}&hl=en-IN&gl=IN&ceid=IN:en`));
+      links.appendChild(makeExtLink("The Hindu →", `https://www.thehindu.com/search/?q=${encoded}`));
+      links.appendChild(makeExtLink("BBC News →", `https://www.bbc.co.uk/search?q=${encoded}`));
+      tabPanel.appendChild(p);
+      tabPanel.appendChild(links);
+    } else if (activeTab === "maps") {
+      header.textContent = `🗺️ Maps for "${currentQuery}"`;
+      const p = document.createElement("p");
+      p.className = "ai-text";
+      p.textContent = "Open this location on interactive maps:";
+      const links = document.createElement("div");
+      links.className = "qf-tab-panel-links";
+      links.appendChild(makeExtLink("Open in Google Maps →", `https://www.google.com/maps/search/?api=1&query=${encoded}`));
+      links.appendChild(makeExtLink("Open in OpenStreetMap →", `https://www.openstreetmap.org/search?query=${encoded}`));
+      tabPanel.appendChild(p);
+      tabPanel.appendChild(links);
+    }
+
+    tabPanel.classList.remove("hidden");
+  }
+
+  function switchTab(id) {
+    activeTab = id;
+    for (const def of tabDefs) {
+      tabButtons[def.id].classList.toggle("active", def.id === id);
+    }
+
+    const showAll = id === "all";
+    aiBox.classList.toggle("hidden", !showAll);
+    if (resultsEl) resultsEl.classList.toggle("hidden", !showAll);
+    if (statusEl) statusEl.classList.toggle("hidden", !showAll);
+    if (weatherBox && !showAll) weatherBox.classList.add("hidden");
+    imgStripBox.classList.toggle("hidden", !showAll || !cachedImages.length);
+    renderTabPanel();
+  }
+
+  async function runImageSearch(q) {
+    currentQuery = String(q || "").trim();
+    if (!currentQuery) return;
+
+    tabsBar.classList.remove("hidden");
+    cachedImages = [];
+    imgStripBox.classList.add("hidden");
+    switchTab("all");
+
+    try {
+      const res = await fetch(`/api/images?q=${encodeURIComponent(currentQuery)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (currentQuery !== q.trim()) return;
+      cachedImages = Array.isArray(data.images) ? data.images : [];
+      renderStrip();
+      if (activeTab === "images") renderTabPanel();
+    } catch (_) {}
+  }
+
+  mainForm.addEventListener("submit", () => {
+    const q = mainInput.value.trim();
+    if (q) runImageSearch(q);
+  });
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    if (chip.closest(".qf-followup-wrap")) return;
+    chip.addEventListener("click", () => {
+      const q = (chip.dataset.query || chip.textContent || "").trim();
+      if (q) runImageSearch(q);
+    });
+  });
+
+  const initialQuery = new URLSearchParams(window.location.search).get("q");
+  if (initialQuery) runImageSearch(initialQuery);
+})();

@@ -2654,3 +2654,159 @@ form.addEventListener("submit", (e) => {
     if (installBtn) installBtn.style.display = "none";
   });
 })();
+
+
+// ===== QuickFind Step 6: Camera & File Upload to Gemini AI =====
+(function initCameraAndFileUpload() {
+  const form = document.getElementById("search-form");
+  const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+  if (!form || !submitBtn || document.querySelector(".qf-cam-btn")) return;
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function makeSvg(paths) {
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", "18");
+    svg.setAttribute("height", "18");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    paths.forEach((spec) => {
+      const el = document.createElementNS(SVG_NS, spec.tag || "path");
+      Object.entries(spec).forEach(([k, v]) => {
+        if (k !== "tag") el.setAttribute(k, v);
+      });
+      svg.appendChild(el);
+    });
+    return svg;
+  }
+
+  function makeIconBtn(cls, title, iconPaths) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = cls;
+    b.title = title;
+    b.setAttribute("aria-label", title);
+    b.style.cssText =
+      "display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:999px;border:none;background:transparent;color:inherit;cursor:pointer;flex-shrink:0;opacity:0.85;";
+    b.appendChild(makeSvg(iconPaths));
+    return b;
+  }
+
+  const uploadBtn = makeIconBtn("qf-upload-btn", "Upload image or text file", [
+    { d: "M12 5v14M5 12h14" },
+  ]);
+
+  const camBtn = makeIconBtn("qf-cam-btn", "Ask AI with camera", [
+    { d: "M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" },
+    { tag: "circle", cx: "12", cy: "13", r: "4" },
+  ]);
+
+  const fileInput = document.createElement("input");
+  fileInput.type = "file";
+  fileInput.accept = "image/*,.txt,.md,.csv,.json,.js,.py,.html,.css";
+  fileInput.style.display = "none";
+
+  const camInput = document.createElement("input");
+  camInput.type = "file";
+  camInput.accept = "image/*";
+  camInput.setAttribute("capture", "environment");
+  camInput.style.display = "none";
+
+  form.insertBefore(uploadBtn, submitBtn);
+  form.insertBefore(camBtn, submitBtn);
+  document.body.appendChild(fileInput);
+  document.body.appendChild(camInput);
+
+  uploadBtn.addEventListener("click", () => fileInput.click());
+  camBtn.addEventListener("click", () => camInput.click());
+
+  function compressImage(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read image."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const maxDim = 1280;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const scale = maxDim / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL("image/jpeg", 0.82);
+          resolve({
+            mimeType: "image/jpeg",
+            data: dataUrl.split(",")[1],
+            previewUrl: dataUrl,
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleFile(file) {
+    if (!file) return;
+    const aiBox = document.getElementById("ai-box");
+    const aiText = document.getElementById("ai-text");
+    const searchInput = document.getElementById("search-input");
+    if (!aiBox || !aiText) return;
+
+    const userPrompt =
+      (searchInput && searchInput.value.trim()) ||
+      "Explain this clearly and concisely. If it has text or a question, solve or summarize it.";
+
+    aiBox.classList.remove("hidden");
+    aiText.textContent = `Analyzing "${file.name}" with QuickFind AI...`;
+    aiBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+    try {
+      let payload;
+      if (file.type.startsWith("image/")) {
+        const compressed = await compressImage(file);
+        payload = {
+          prompt: userPrompt,
+          mimeType: compressed.mimeType,
+          data: compressed.data,
+        };
+      } else {
+        const textContent = await file.text();
+        payload = {
+          prompt: userPrompt,
+          textContent: textContent.slice(0, 12000),
+        };
+      }
+
+      const res = await fetch("/api/vision", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok || data.error) {
+        aiText.textContent = data.error || "Could not analyze that file right now.";
+        return;
+      }
+      aiText.textContent = data.answer || "No answer returned.";
+    } catch {
+      aiText.textContent = "Could not process that file. Try a smaller image or text file.";
+    } finally {
+      fileInput.value = "";
+      camInput.value = "";
+    }
+  }
+
+  fileInput.addEventListener("change", () => handleFile(fileInput.files?.[0]));
+  camInput.addEventListener("change", () => handleFile(camInput.files?.[0]));
+})();

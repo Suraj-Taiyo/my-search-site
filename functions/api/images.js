@@ -16,7 +16,6 @@ export async function onRequestGet(context) {
     new URLSearchParams({
       action: "query",
       format: "json",
-      origin: "*",
       generator: "search",
       gsrnamespace: "6",
       gsrlimit: "20",
@@ -28,7 +27,9 @@ export async function onRequestGet(context) {
 
   try {
     const res = await fetch(commonsUrl, { headers });
-    if (!res.ok) return json({ images: [] });
+    if (!res.ok) {
+      return json({ images: [], debug: { stage: "fetch", status: res.status } });
+    }
 
     const data = await res.json();
     const pages = Object.values(data?.query?.pages || {});
@@ -66,18 +67,28 @@ export async function onRequestGet(context) {
       .filter((img) => img && (terms.length === 0 || img.matchCount > 0))
       .sort((a, b) => b.score - a.score);
 
-    // If any image matches ALL search words, show only those; otherwise show best partial matches
-    const allMatch = terms.length > 1
-      ? scored.filter((img) => img.matchCount === terms.length)
-      : [];
+    const allMatch =
+      terms.length > 1
+        ? scored.filter((img) => img.matchCount === terms.length)
+        : [];
 
     const images = (allMatch.length > 0 ? allMatch : scored)
       .slice(0, 12)
       .map(({ title, thumb, url, pageUrl }) => ({ title, thumb, url, pageUrl }));
 
+    if (!images.length) {
+      return json({
+        images: [],
+        debug: { stage: "filter", rawPages: pages.length, scored: scored.length },
+      });
+    }
+
     return json({ images });
-  } catch {
-    return json({ images: [] });
+  } catch (err) {
+    return json({
+      images: [],
+      debug: { stage: "catch", message: String(err) },
+    });
   }
 }
 
@@ -85,7 +96,7 @@ function json(data) {
   return new Response(JSON.stringify(data), {
     headers: {
       "Content-Type": "application/json",
-      "Cache-Control": "public, max-age=300",
+      "Cache-Control": "no-store",
     },
   });
 }

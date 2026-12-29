@@ -1,91 +1,84 @@
-const responseHeaders = {
-  "X-Content-Type-Options": "nosniff",
-  "Cache-Control": "public, max-age=300",
-};
-
-function cleanTitle(raw) {
-  return String(raw || "")
-    .replace(/^File:/i, "")
-    .replace(/\.[a-z0-9]+$/i, "")
-    .replace(/_/g, " ")
-    .trim();
-}
-
-export async function onRequestGet({ request }) {
-  const url = new URL(request.url);
+export async function onRequestGet(context) {
+  const url = new URL(context.request.url);
   const q = (url.searchParams.get("q") || "").trim();
 
-  if (!q || q.length > 100) {
-    return Response.json({ images: [] }, { headers: responseHeaders });
+  if (!q) {
+    return json({ images: [] });
   }
 
-  const ua = {
+  const headers = {
     "User-Agent": "QuickFindSearch/1.0 (https://my-search-site.pages.dev)",
+    "Accept": "application/json",
   };
 
+  // Search Wikimedia Commons image files directly (namespace 6 = File:)
+  const commonsUrl =
+    "https://commons.wikimedia.org/w/api.php?" +
+    new URLSearchParams({
+      action: "query",
+      format: "json",
+      origin: "*",
+      generator: "search",
+      gsrnamespace: "6",
+      gsrlimit: "16",
+      gsrsearch: `${q} filetype:bitmap`,
+      prop: "imageinfo",
+      iiprop: "url|mime",
+      iiurlwidth: "500",
+    }).toString();
+
   try {
-    // 1. Search Wikimedia Commons IMAGE files directly (photos/screenshots)
-    const commonsUrl =
-      `https://commons.wikimedia.org/w/api.php?action=query&generator=search` +
-      `&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}` +
-      `&gsrlimit=12&prop=imageinfo&iiprop=url|mime&iiurlwidth=420&format=json&utf8=1`;
+    const res = await fetch(commonsUrl, { headers });
+    if (!res.ok) return json({ images: [] });
 
-    const cRes = await fetch(commonsUrl, { headers: ua });
-    const images = [];
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {});
 
-    if (cRes.ok) {
-      const cData = await cRes.json();
-      const pages = Object.values(cData?.query?.pages || {});
-      pages.sort((a, b) => (a.index || 999) - (b.index || 999));
+    // Keep words of 3+ chars to check relevance against file titles
+    const terms = q
+      .toLowerCase()
+      .split(/\s+/)
+      .filter((w) => w.length >= 3);
 
-      for (const page of pages) {
-        const info = page?.imageinfo?.[0];
-        const mime = String(info?.mime || "");
-        if (!mime.startsWith("image/") || mime === "image/svg+xml") continue;
+    const images = pages
+      .map((p) => {
+        const info = p.imageinfo?.[0];
+        if (!info || !info.url) return null;
+        if (info.mime === "image/svg+xml") return null;
 
-        const thumb = info?.thumburl || info?.url;
-        const fullUrl = info?.url || thumb;
-        if (!thumb || !thumb.startsWith("https://")) continue;
+        const cleanTitle = (p.title || "")
+          .replace(/^File:/i, "")
+          .replace(/\.[a-z0-9]+$/i, "")
+          .replace(/_/g, " ")
+          .trim();
 
-        images.push({
-          title: cleanTitle(page.title),
-          thumb,
-          url: fullUrl.startsWith("https://") ? fullUrl : thumb,
-        });
-      }
-    }
+        return {
+          title: cleanTitle,
+          thumb: info.thumburl || info.url,
+          url: info.url,
+          pageUrl: info.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title)}`,
+        };
+      })
+      .filter(Boolean)
+      .filter((img) => {
+        if (!terms.length) return true;
+        const lower = img.title.toLowerCase();
+        // Require at least one search word to appear in the image title
+        return terms.some((t) => lower.includes(t));
+      })
+      .slice(0, 12);
 
-    // 2. Fallback to Wikipedia pageimages if Commons returned fewer than 4 photos
-    if (images.length < 4) {
-      const wikiUrl =
-        `https://en.wikipedia.org/w/api.php?action=query&generator=search` +
-        `&gsrsearch=${encodeURIComponent(q)}&gsrlimit=8` +
-        `&prop=pageimages&piprop=thumbnail|original&pithumbsize=420&format=json&utf8=1`;
-
-      const wRes = await fetch(wikiUrl, { headers: ua });
-      if (wRes.ok) {
-        const wData = await wRes.json();
-        const pages = Object.values(wData?.query?.pages || {});
-        pages.sort((a, b) => (a.index || 999) - (b.index || 999));
-        const seen = new Set(images.map((i) => i.thumb));
-
-        for (const page of pages) {
-          const thumb = page?.thumbnail?.source;
-          if (!thumb || !thumb.startsWith("https://") || seen.has(thumb)) continue;
-          seen.add(thumb);
-          images.push({
-            title: String(page.title || "Image").trim(),
-            thumb,
-            url: page?.original?.source?.startsWith("https://")
-              ? page.original.source
-              : thumb,
-          });
-        }
-      }
-    }
-
-    return Response.json({ images: images.slice(0, 12) }, { headers: responseHeaders });
-  } catch (_) {
-    return Response.json({ images: [] }, { headers: responseHeaders });
+    return json({ images });
+  } catch {
+    return json({ images: [] });
   }
+}
+
+function json(data) {
+  return new Response(JSON.stringify(data), {
+    headers: {
+      "Content-Type": "application/json",
+      "Cache-Control": "public, max-age=300",
+    },
+  });
 }

@@ -154,9 +154,22 @@ export async function onRequestPost({ request, env }) {
       });
     }
 
+   const bareHost = row.host.replace(/^www\./i, "");
+    const del = await env.DB.prepare(
+      `DELETE FROM pages
+       WHERE lower(url) LIKE ? OR lower(url) LIKE ? OR lower(url) LIKE ? OR lower(url) LIKE ?`
+    )
+      .bind(
+        `https://${bareHost}`,
+        `https://${bareHost}/%`,
+        `https://www.${bareHost}`,
+        `https://www.${bareHost}/%`
+      )
+      .run();
+
     await env.DB.prepare(
       `UPDATE removal_requests
-       SET status = 'verified_pending', verified_at = datetime('now')
+       SET status = 'auto_removed', verified_at = datetime('now')
        WHERE id = ?`
     )
       .bind(id)
@@ -166,7 +179,9 @@ export async function onRequestPost({ request, env }) {
       ok: true,
       verified: true,
       method: check.method,
-      message: "Ownership verified! Your removal request has been sent to the QuickFind admin.",
+      removedCount: del.meta?.changes || 0,
+      message:
+        "Ownership verified! Your website has been immediately removed from QuickFind.",
     });
   }
 

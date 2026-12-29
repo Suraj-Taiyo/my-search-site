@@ -1,7 +1,7 @@
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const RATE_LIMIT_MAX = 5;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const MAX_HISTORY_TURNS = 6; // Last 6 messages (3 Q&A pairs)
+const MAX_HISTORY_TURNS = 6;
 
 const responseHeaders = {
   "X-Content-Type-Options": "nosniff",
@@ -9,6 +9,7 @@ const responseHeaders = {
 };
 
 const SYSTEM_RULES = `You are QuickFind, a helpful search engine & follow-up assistant.
+- Use any provided Wikipedia reference context when relevant for factual accuracy.
 - For general questions: reply clearly and concisely in plain text (under 150 words, no ** or # headers).
 - When the user asks for code in ANY programming language: wrap the complete, working code inside triple backticks with the language name (for example: \`\`\`html ... \`\`\` or \`\`\`python ... \`\`\`) with proper line breaks and indentation so it can be copied directly into VS Code. Keep explanations brief.`;
 
@@ -22,6 +23,40 @@ function sanitizeHistory(rawHistory) {
       parts: [{ text: String(item.text || "").slice(0, 1200) }],
     }))
     .filter((item) => item.parts[0].text.trim().length > 0);
+}
+
+function stripTags(raw) {
+  return String(raw || "")
+    .replace(/<[^>]*>/g, "")
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&amp;/g, "&")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function fetchWikiContext(query) {
+  // Skip Wikipedia lookup for obvious coding requests
+  if (/\b(html|css|javascript|python|java|c\+\+|sql|code|program|script|button|loop)\b/i.test(query)) {
+    return "";
+  }
+  try {
+    const wikiUrl =
+      `https://en.wikipedia.org/w/api.php?action=query&list=search` +
+      `&srsearch=${encodeURIComponent(query)}&srlimit=2&format=json&utf8=1`;
+    const res = await fetch(wikiUrl, {
+      headers: { "User-Agent": "QuickFindSearch/1.0 (https://my-search-site.pages.dev)" },
+    });
+    if (!res.ok) return "";
+    const hits = (await res.json())?.query?.search || [];
+    if (!hits.length) return "";
+    return hits
+      .map((h) => `${h.title}: ${stripTags(h.snippet)}`)
+      .join("\n")
+      .slice(0, 600);
+  } catch (_) {
+    return "";
+  }
 }
 
 async function handleAsk(request, env, query, rawHistory) {
@@ -49,7 +84,6 @@ async function handleAsk(request, env, query, rawHistory) {
       .replace(/\s+/g, " ")
       .trim() || query.toLowerCase().trim();
 
-  // 1. Check D1 cache for standalone (non-follow-up) questions
   if (!isFollowUp && env.DB) {
     try {
       const cached = await env.DB.prepare(
@@ -58,15 +92,11 @@ async function handleAsk(request, env, query, rawHistory) {
         .bind(cacheKey)
         .first();
       if (cached && cached.answer && Date.now() - cached.created_at < CACHE_TTL_MS) {
-        return Response.json(
-          { answer: cached.answer, cached: true },
-          { headers: responseHeaders }
-        );
+        return Response.json({ answer: cached.answer, cached: true }, { headers: responseHeaders });
       }
     } catch (_) {}
   }
 
-  // 2. Per-IP rate limit (5 uncached AI calls per minute)
   if (env.DB) {
     try {
       const clientIp = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -102,10 +132,14 @@ async function handleAsk(request, env, query, rawHistory) {
     } catch (_) {}
   }
 
-  // 3. Build conversation turns for Gemini
+  const wikiContext = isFollowUp ? "" : await fetchWikiContext(query);
+  const userPrompt = wikiContext
+    ? `Reference context (from Wikipedia):\n${wikiContext}\n\nQuestion: ${query}`
+    : query;
+
   const contents = [
     ...history,
-    { role: "user", parts: [{ text: query }] },
+    { role: "user", parts: [{ text: userPrompt }] },
   ];
 
   try {

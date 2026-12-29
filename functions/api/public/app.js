@@ -2383,3 +2383,152 @@ form.addEventListener("submit", (e) => {
     obs.observe(resultsEl, { childList: true });
   }
 })();
+
+
+// ===== QuickFind Step 4B: Live Trending Searches by Country =====
+(function initLiveTrendingByCountry() {
+  const trendBox = document.querySelector(".qf-trending-box");
+  if (!trendBox || trendBox.querySelector(".qf-country-bar")) return;
+
+  const COUNTRY_KEY = "qf-country";
+  const QUICK_COUNTRIES = [
+    { code: "IN", label: "India" },
+    { code: "US", label: "USA" },
+    { code: "GB", label: "UK" },
+  ];
+  const ALL_COUNTRIES = [
+    { code: "IN", label: "India" },
+    { code: "US", label: "United States" },
+    { code: "GB", label: "United Kingdom" },
+    { code: "WORLD", label: "World" },
+    { code: "CA", label: "Canada" },
+    { code: "AU", label: "Australia" },
+    { code: "SG", label: "Singapore" },
+    { code: "AE", label: "UAE" },
+    { code: "JP", label: "Japan" },
+    { code: "DE", label: "Germany" },
+    { code: "FR", label: "France" },
+    { code: "BR", label: "Brazil" },
+    { code: "ZA", label: "South Africa" },
+  ];
+
+  // Clear old static rows while preserving the title
+  const titleEl = trendBox.firstElementChild;
+  trendBox.textContent = "";
+  if (titleEl) trendBox.appendChild(titleEl);
+
+  // Country bar (3 quick pills + dropdown)
+  const bar = document.createElement("div");
+  bar.className = "qf-country-bar";
+  bar.style.cssText =
+    "display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 10px;";
+
+  const pillMap = {};
+  QUICK_COUNTRIES.forEach((c) => {
+    const pill = document.createElement("button");
+    pill.type = "button";
+    pill.textContent = c.label;
+    pill.style.cssText =
+      "padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid rgba(128,128,128,0.35);background:transparent;color:inherit;cursor:pointer;";
+    pill.addEventListener("click", () => selectCountry(c.code));
+    pillMap[c.code] = pill;
+    bar.appendChild(pill);
+  });
+
+  const select = document.createElement("select");
+  select.setAttribute("aria-label", "Select country for trending searches");
+  select.style.cssText =
+    "margin-left:auto;padding:4px 8px;border-radius:8px;font-size:12px;border:1px solid rgba(128,128,128,0.35);background:rgba(128,128,128,0.12);color:inherit;cursor:pointer;";
+
+  ALL_COUNTRIES.forEach((c) => {
+    const opt = document.createElement("option");
+    opt.value = c.code;
+    opt.textContent = c.label;
+    opt.style.color = "#111827";
+    select.appendChild(opt);
+  });
+  select.addEventListener("change", () => selectCountry(select.value));
+  bar.appendChild(select);
+  trendBox.appendChild(bar);
+
+  const listWrap = document.createElement("div");
+  trendBox.appendChild(listWrap);
+
+  function renderItems(items, message) {
+    listWrap.textContent = "";
+    if (message) {
+      const note = document.createElement("div");
+      note.textContent = message;
+      note.style.cssText = "font-size:13px;opacity:0.7;padding:10px 4px;";
+      listWrap.appendChild(note);
+      return;
+    }
+
+    items.forEach((topic) => {
+      const row = document.createElement("button");
+      row.type = "button";
+      row.style.cssText =
+        "width:100%;display:flex;align-items:center;gap:12px;padding:10px 6px;border:none;border-top:1px solid rgba(128,128,128,0.16);background:transparent;color:inherit;font-size:14px;text-align:left;cursor:pointer;";
+
+      const arrow = document.createElement("span");
+      arrow.textContent = "↗";
+      arrow.style.cssText = "opacity:0.65;font-size:15px;flex-shrink:0;";
+
+      const text = document.createElement("span");
+      text.textContent = topic;
+
+      row.appendChild(arrow);
+      row.appendChild(text);
+      row.addEventListener("click", () => {
+        const input = document.getElementById("search-input");
+        const form = document.getElementById("search-form");
+        if (!input || !form) return;
+        input.value = topic;
+        if (typeof form.requestSubmit === "function") {
+          form.requestSubmit();
+        } else {
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        }
+      });
+      listWrap.appendChild(row);
+    });
+  }
+
+  function updateActiveUI(code) {
+    select.value = code;
+    Object.entries(pillMap).forEach(([k, btn]) => {
+      const active = k === code;
+      btn.style.background = active ? "#1a73e8" : "transparent";
+      btn.style.color = active ? "#ffffff" : "inherit";
+      btn.style.borderColor = active ? "#1a73e8" : "rgba(128,128,128,0.35)";
+    });
+  }
+
+  async function selectCountry(code) {
+    updateActiveUI(code);
+    try {
+      localStorage.setItem(COUNTRY_KEY, code);
+    } catch {}
+    renderItems([], "Loading live trends...");
+    try {
+      const res = await fetch(`/api/trending?country=${encodeURIComponent(code)}`);
+      if (!res.ok) throw new Error("fetch failed");
+      const data = await res.json();
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        renderItems(data.items);
+      } else {
+        renderItems([], "No live trends available right now.");
+      }
+    } catch {
+      renderItems([], "Could not load live trends right now.");
+    }
+  }
+
+  // Default to India (or user's saved country)
+  let savedCountry = "IN";
+  try {
+    savedCountry = localStorage.getItem(COUNTRY_KEY) || "IN";
+  } catch {}
+  if (!ALL_COUNTRIES.some((c) => c.code === savedCountry)) savedCountry = "IN";
+  selectCountry(savedCountry);
+})();

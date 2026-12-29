@@ -2594,3 +2594,63 @@ form.addEventListener("submit", (e) => {
 
   select.value = currentVal;
 })();
+
+
+// ===== QuickFind Step 5: Installable App (PWA) =====
+(function initPwaInstall() {
+  // Attach manifest + theme-color dynamically
+  if (!document.querySelector('link[rel="manifest"]')) {
+    const link = document.createElement("link");
+    link.rel = "manifest";
+    link.href = "/manifest.json";
+    document.head.appendChild(link);
+  }
+  if (!document.querySelector('meta[name="theme-color"]')) {
+    const meta = document.createElement("meta");
+    meta.name = "theme-color";
+    meta.content = "#1a73e8";
+    document.head.appendChild(meta);
+  }
+
+  // Register lightweight service worker
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("/sw.js").catch(() => {});
+    });
+  }
+
+  // Add "Install QuickFind" button inside the left slide-out drawer
+  let deferredPrompt = null;
+  const actions = document.querySelector(".qf-drawer-actions");
+  let installBtn = null;
+
+  if (actions && !document.querySelector(".qf-install-btn")) {
+    installBtn = document.createElement("button");
+    installBtn.type = "button";
+    installBtn.className = "qf-drawer-action-btn qf-install-btn";
+    installBtn.textContent = "📲  Install QuickFind App";
+    installBtn.style.display = "none";
+    actions.appendChild(installBtn);
+
+    installBtn.addEventListener("click", async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      try {
+        await deferredPrompt.userChoice;
+      } catch {}
+      deferredPrompt = null;
+      installBtn.style.display = "none";
+    });
+  }
+
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    if (installBtn) installBtn.style.display = "block";
+  });
+
+  window.addEventListener("appinstalled", () => {
+    deferredPrompt = null;
+    if (installBtn) installBtn.style.display = "none";
+  });
+})();

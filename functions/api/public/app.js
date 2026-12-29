@@ -3746,3 +3746,145 @@ ${slideHtml}
   panel.appendChild(goBtn);
   bar.insertAdjacentElement("afterend", panel);
 })();
+
+// ===== QuickFind Step 9: Compact Gemini-Style "+" Menu & Sparkle Search Icon =====
+(function initCompactSearchBar() {
+  const form = document.getElementById("search-form");
+  const uploadBtn = document.querySelector(".qf-upload-btn");
+  const camBtn = document.querySelector(".qf-cam-btn");
+  const submitBtn = form ? form.querySelector('button[type="submit"]') : null;
+  if (!form || !uploadBtn || !submitBtn || form.dataset.qfCompact === "1") return;
+  form.dataset.qfCompact = "1";
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  function svgEl(tag, attrs = {}) {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    return el;
+  }
+
+  // 1. Hide standalone Camera button inside search bar (moved into "+" popup)
+  if (camBtn) camBtn.style.setProperty("display", "none", "important");
+
+  // 2. Replace wide "Search" text with crisp Magnifying Glass + tiny Gemini sparkle SVG
+  submitBtn.textContent = "";
+  submitBtn.title = "Search";
+  submitBtn.setAttribute("aria-label", "Search");
+  submitBtn.style.cssText +=
+    ";width:42px;min-width:42px;height:40px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:999px;flex-shrink:0;";
+
+  const searchSvg = svgEl("svg", {
+    width: "21",
+    height: "21",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    "aria-hidden": "true",
+  });
+  // Magnifying glass circle + handle
+  searchSvg.appendChild(svgEl("circle", { cx: "10.5", cy: "10.5", r: "6.5", stroke: "currentColor", "stroke-width": "2.1" }));
+  searchSvg.appendChild(svgEl("path", { d: "M15.6 15.6L20.5 20.5", stroke: "currentColor", "stroke-width": "2.2", "stroke-linecap": "round" }));
+  // Tiny 4-point Gemini sparkle embedded at top-right of the glass
+  searchSvg.appendChild(svgEl("path", {
+    d: "M18.5 2c.25 1.9 1.6 3.25 3.5 3.5-1.9.25-3.25 1.6-3.5 3.5-.25-1.9-1.6-3.25-3.5-3.5 1.9-.25 3.25-1.6 3.5-3.5z",
+    fill: "currentColor",
+  }));
+  submitBtn.appendChild(searchSvg);
+
+  // 3. Build sleek "+" Popup Menu (Camera + Upload File + Generate File)
+  const plusMenu = document.createElement("div");
+  plusMenu.className = "qf-plus-menu";
+  plusMenu.style.cssText =
+    "position:fixed;z-index:990;min-width:205px;padding:8px;border-radius:16px;border:1px solid rgba(128,128,128,0.3);background:#28292c;color:#f1f3f4;box-shadow:0 10px 28px rgba(0,0,0,0.42);display:none;flex-direction:column;gap:4px;";
+
+  function applyMenuTheme() {
+    const isLight =
+      !document.body.classList.contains("qf-dark") &&
+      !document.body.classList.contains("qf-theme-ocean") &&
+      !document.body.classList.contains("qf-theme-sunset") &&
+      !document.body.classList.contains("qf-theme-forest");
+    plusMenu.style.background = isLight ? "#ffffff" : "#28292c";
+    plusMenu.style.color = isLight ? "#202124" : "#f1f3f4";
+  }
+
+  function makeMenuItem(label, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText =
+      "width:100%;text-align:left;padding:10px 12px;border:none;border-radius:10px;background:transparent;color:inherit;font-size:13.5px;font-weight:500;cursor:pointer;";
+    b.addEventListener("mouseenter", () => { b.style.background = "rgba(128,128,128,0.18)"; });
+    b.addEventListener("mouseleave", () => { b.style.background = "transparent"; });
+    b.addEventListener("click", (e) => {
+      e.stopPropagation();
+      plusMenu.style.display = "none";
+      onClick();
+    });
+    return b;
+  }
+
+  // Trigger the hidden file input directly (capture original click handler via clone-free trigger)
+  const fileInputs = [...document.querySelectorAll('input[type="file"]')];
+  const camInput = fileInputs.find((i) => i.hasAttribute("capture"));
+  const generalInput = fileInputs.find((i) => !i.hasAttribute("capture") && i.id !== "avatar-upload");
+
+  plusMenu.appendChild(
+    makeMenuItem("📷  Take photo (Camera)", () => {
+      if (camInput) camInput.click();
+    })
+  );
+  plusMenu.appendChild(
+    makeMenuItem("📎  Upload image or file", () => {
+      if (generalInput) generalInput.click();
+    })
+  );
+  plusMenu.appendChild(
+    makeMenuItem("✨  Generate document / sheet", () => {
+      const aiBox = document.getElementById("ai-box");
+      if (aiBox) aiBox.classList.remove("hidden");
+      const genBtn = [...document.querySelectorAll(".qf-export-bar button")].find((b) =>
+        b.textContent.includes("Generate File")
+      );
+      if (genBtn) genBtn.click();
+      if (aiBox) aiBox.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    })
+  );
+
+  document.body.appendChild(plusMenu);
+
+  // Move "+" button cleanly to the LEFT side of the search bar (like Gemini/Google)
+  const searchInput = document.getElementById("search-input");
+  if (searchInput) {
+    form.insertBefore(uploadBtn, searchInput);
+    searchInput.style.minWidth = "0";
+    searchInput.style.flex = "1";
+  }
+
+  // Override "+" button click to open the menu instead of jumping straight to files
+  uploadBtn.addEventListener(
+    "click",
+    (e) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      applyMenuTheme();
+      const open = plusMenu.style.display === "flex";
+      if (open) {
+        plusMenu.style.display = "none";
+        return;
+      }
+      const rect = uploadBtn.getBoundingClientRect();
+      plusMenu.style.top = `${Math.min(rect.bottom + 8, window.innerHeight - 170)}px`;
+      plusMenu.style.left = `${Math.max(12, Math.min(rect.left, window.innerWidth - 220))}px`;
+      plusMenu.style.display = "flex";
+    },
+    true
+  );
+
+  document.addEventListener("click", (e) => {
+    if (!plusMenu.contains(e.target) && !uploadBtn.contains(e.target)) {
+      plusMenu.style.display = "none";
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") plusMenu.style.display = "none";
+  });
+})();

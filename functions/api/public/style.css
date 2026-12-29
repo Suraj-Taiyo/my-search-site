@@ -1836,3 +1836,9 @@ body.qf-theme-forest .qf-cam-btn {
   background: rgba(255, 255, 255, 0.14) !important;
   border-color: rgba(255, 255, 255, 0.25) !important;
 }
+
+/* ===== QuickFind Fix: Space for Bell + Theme + 9-Dot Buttons ===== */
+.top-bar {
+  padding-right: 162px !important;
+  box-sizing: border-box !important;
+}

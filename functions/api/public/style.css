@@ -785,3 +785,38 @@ body {
   justify-content: space-between;
   align-items: center;
 }
+
+/* Scrollable Follow-up Chat Thread */
+.qf-thread {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.qf-msg {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 0.94rem;
+  line-height: 1.48;
+  word-wrap: break-word;
+}
+
+.qf-msg-user {
+  align-self: flex-end;
+  max-width: 85%;
+  background: #1a56db;
+  color: #ffffff;
+  border-bottom-right-radius: 4px;
+}
+
+.qf-msg-ai {
+  align-self: flex-start;
+  width: 100%;
+  box-sizing: border-box;
+  background: rgba(128, 128, 128, 0.12);
+  border-bottom-left-radius: 4px;
+}

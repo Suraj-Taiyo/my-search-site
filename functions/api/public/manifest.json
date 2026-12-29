@@ -1,0 +1,18 @@
+{
+  "name": "QuickFind Search",
+  "short_name": "QuickFind",
+  "description": "Fast, free search engine with AI answers, images, weather, and trending topics.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#202124",
+  "theme_color": "#1a73e8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/og-banner.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

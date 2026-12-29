@@ -3302,3 +3302,267 @@ form.addEventListener("submit", (e) => {
     aiBox.appendChild(bar);
   }
 })();
+
+
+// ===== QuickFind Step 8B: Excel (.xls/.csv), Slide Deck & Generate Any File =====
+(function initMoreExportsAndGenerator() {
+  const bar = document.querySelector(".qf-export-bar");
+  if (!bar || bar.dataset.qfExtended === "1") return;
+  bar.dataset.qfExtended = "1";
+
+  function collectData() {
+    const query = (document.getElementById("search-input")?.value || "QuickFind Document").trim();
+    const text = (document.getElementById("ai-text")?.innerText || "").trim();
+    const extra = [...document.querySelectorAll(".qf-thread .qf-msg-ai")]
+      .map((el) => (el.innerText || "").trim())
+      .join("\n\n");
+    return { query, text: [text, extra].filter(Boolean).join("\n\n") };
+  }
+
+  function safeName(title, ext) {
+    const slug =
+      (title || "quickfind-doc")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "")
+        .slice(0, 40) || "quickfind-doc";
+    return `${slug}.${ext}`;
+  }
+
+  function downloadBlob(content, filename, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  // Convert text/markdown into rows (handles Markdown tables, CSV, or bullet lines)
+  function extractRows(text) {
+    const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    const tableLines = lines.filter((l) => l.includes("|") && !/^\|?[\s:-]+\|[\s:|-]*$/.test(l));
+    if (tableLines.length >= 2) {
+      return tableLines.map((l) =>
+        l
+          .replace(/^\|/, "")
+          .replace(/\|$/, "")
+          .split("|")
+          .map((c) => c.trim())
+      );
+    }
+    const rows = [["Section / Point", "Details"]];
+    lines.forEach((l, idx) => {
+      const clean = l.replace(/^[-*•#]+\s*/, "");
+      if (clean.includes(":")) {
+        const parts = clean.split(":");
+        rows.push([parts[0].trim(), parts.slice(1).join(":").trim()]);
+      } else {
+        rows.push([`Point ${idx + 1}`, clean]);
+      }
+    });
+    return rows;
+  }
+
+  function exportCsv(title, text) {
+    const rows = extractRows(text);
+    const csv = rows
+      .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(","))
+      .join("\r\n");
+    downloadBlob(csv, safeName(title, "csv"), "text/csv;charset=utf-8");
+  }
+
+  function exportExcel(title, text) {
+    const rows = extractRows(text);
+    const htmlRows = rows
+      .map(
+        (r, i) =>
+          "<tr>" +
+          r
+            .map((c) =>
+              i === 0
+                ? `<th style="background:#1a56db;color:#fff;font-weight:bold;border:1px solid #cbd5e1;padding:6px 10px;">${esc(c)}</th>`
+                : `<td style="border:1px solid #cbd5e1;padding:6px 10px;">${esc(c)}</td>`
+            )
+            .join("") +
+          "</tr>"
+      )
+      .join("");
+    const xls =
+      `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel">` +
+      `<head><meta charset="utf-8" /></head><body><table>${htmlRows}</table></body></html>`;
+    downloadBlob(xls, safeName(title, "xls"), "application/vnd.ms-excel");
+  }
+
+  function exportSlides(title, text) {
+    const sections = text
+      .split(/\n(?=#{1,3}\s|Slide\s+\d+)/i)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const slides = sections.length > 1 ? sections : text.split(/\n\n+/).filter(Boolean);
+
+    const slideHtml = slides
+      .slice(0, 20)
+      .map((block, idx) => {
+        const lines = block.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const heading = (lines[0] || `Slide ${idx + 1}`).replace(/^#+\s*/, "").replace(/\*\*/g, "");
+        const body = lines
+          .slice(1)
+          .map((l) => `<li>${esc(l.replace(/^[-*•]\s*/, "").replace(/\*\*/g, ""))}</li>`)
+          .join("");
+        return (
+          `<section class="slide">` +
+          `<div class="slide-num">${idx + 1} / ${Math.min(slides.length, 20)}</div>` +
+          `<h2>${esc(heading)}</h2>` +
+          (body ? `<ul>${body}</ul>` : `<p>${esc(heading)}</p>`) +
+          `</section>`
+        );
+      })
+      .join("");
+
+    const deck = `<!DOCTYPE html>
+<html><head><meta charset="utf-8" /><title>${esc(title)} — QuickFind Slides</title>
+<style>
+  body { margin:0; font-family:Calibri,Arial,sans-serif; background:#0f172a; color:#f8fafc; }
+  .slide { min-height:92vh; padding:60px 8vw; display:flex; flex-direction:column; justify-content:center; border-bottom:4px solid #1a56db; page-break-after:always; box-sizing:border-box; }
+  .slide-num { font-size:13px; color:#93c5fd; margin-bottom:14px; font-weight:600; }
+  h1 { font-size:44px; color:#60a5fa; margin:0 0 12px; }
+  h2 { font-size:32px; color:#93c5fd; margin:0 0 18px; }
+  ul { font-size:21px; line-height:1.7; max-width:900px; }
+  li { margin-bottom:8px; }
+  p { font-size:21px; color:#cbd5e1; }
+  .hint { position:fixed; bottom:12px; right:16px; font-size:12px; color:#94a3b8; }
+  @media print { .hint { display:none; } body { background:#fff; color:#111; } .slide { border-color:#ddd; min-height:auto; } h1,h2,.slide-num { color:#1a56db; } }
+</style></head><body>
+<section class="slide"><div class="slide-num">Cover</div><h1>${esc(title)}</h1><p>Generated by QuickFind AI</p></section>
+${slideHtml}
+<div class="hint">Scroll or press Ctrl+P → Save as PDF</div>
+</body></html>`;
+    downloadBlob(deck, safeName(title, "html"), "text/html;charset=utf-8");
+  }
+
+  function makeBtn(label, onClick) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText =
+      "padding:5px 11px;border-radius:999px;border:1px solid rgba(128,128,128,0.35);background:rgba(128,128,128,0.12);color:inherit;font-size:12px;font-weight:600;cursor:pointer;";
+    b.addEventListener("click", onClick);
+    return b;
+  }
+
+  bar.appendChild(
+    makeBtn("Excel (.xls)", () => {
+      const d = collectData();
+      if (d.text) exportExcel(d.query, d.text);
+    })
+  );
+  bar.appendChild(
+    makeBtn("CSV", () => {
+      const d = collectData();
+      if (d.text) exportCsv(d.query, d.text);
+    })
+  );
+  bar.appendChild(
+    makeBtn("Slides Deck", () => {
+      const d = collectData();
+      if (d.text) exportSlides(d.query, d.text);
+    })
+  );
+
+  // Add "Generate File" button on any topic
+  const genBtn = makeBtn("✨ Generate File", () => {
+    panel.style.display = panel.style.display === "none" ? "flex" : "none";
+  });
+  genBtn.style.background = "rgba(26,115,232,0.22)";
+  genBtn.style.borderColor = "rgba(26,115,232,0.55)";
+  bar.appendChild(genBtn);
+
+  const panel = document.createElement("div");
+  panel.style.cssText =
+    "display:none;flex-wrap:wrap;gap:6px;margin:8px 0 6px;padding:10px;border-radius:12px;border:1px solid rgba(128,128,128,0.28);background:rgba(128,128,128,0.08);";
+
+  const topicInput = document.createElement("input");
+  topicInput.type = "text";
+  topicInput.placeholder = "Topic (e.g., Monthly budget, Solar System...)";
+  topicInput.style.cssText =
+    "flex:1;min-width:180px;padding:7px 10px;border-radius:8px;border:1px solid rgba(128,128,128,0.35);background:transparent;color:inherit;font-size:13px;";
+
+  const fmtSelect = document.createElement("select");
+  fmtSelect.style.cssText =
+    "padding:7px 8px;border-radius:8px;border:1px solid rgba(128,128,128,0.35);background:rgba(128,128,128,0.14);color:inherit;font-size:12.5px;";
+  [
+    ["xls", "Excel (.xls)"],
+    ["csv", "CSV (.csv)"],
+    ["slides", "Slides Deck (.html)"],
+    ["doc", "Word (.doc)"],
+    ["md", "Markdown (.md)"],
+    ["txt", "Text (.txt)"],
+  ].forEach(([val, lbl]) => {
+    const o = document.createElement("option");
+    o.value = val;
+    o.textContent = lbl;
+    o.style.color = "#111827";
+    fmtSelect.appendChild(o);
+  });
+
+  const goBtn = makeBtn("Create & Download", async () => {
+    const topic = topicInput.value.trim();
+    if (!topic) return;
+    const fmt = fmtSelect.value;
+    goBtn.disabled = true;
+    goBtn.textContent = "Generating...";
+
+    let prompt = topic;
+    if (fmt === "xls" || fmt === "csv") {
+      prompt = `Create a clean Markdown table for: ${topic}. Use | column | headers and at least 8 realistic rows. No intro text.`;
+    } else if (fmt === "slides") {
+      prompt = `Create a 6-slide presentation on: ${topic}. Start each slide with ## Slide N: Title followed by 3-4 concise bullet points.`;
+    } else if (fmt === "doc" || fmt === "md") {
+      prompt = `Write a well-structured guide on: ${topic} with clear headings and bullet points.`;
+    }
+
+    try {
+      const res = await fetch(`/api/ask?q=${encodeURIComponent(prompt)}`);
+      const data = await res.json();
+      const out = (data.answer || "").trim();
+      if (!out) throw new Error("Empty response");
+
+      if (fmt === "xls") exportExcel(topic, out);
+      else if (fmt === "csv") exportCsv(topic, out);
+      else if (fmt === "slides") exportSlides(topic, out);
+      else if (fmt === "md") downloadBlob(`# ${topic}\n\n${out}`, safeName(topic, "md"), "text/markdown;charset=utf-8");
+      else if (fmt === "txt") downloadBlob(`${topic}\n\n${out}`, safeName(topic, "txt"), "text/plain;charset=utf-8");
+      else if (fmt === "doc") {
+        const docHtml = `<!DOCTYPE html><html><head><meta charset="utf-8" /></head><body style="font-family:Calibri,Arial,sans-serif;line-height:1.6;"><h1>${esc(topic)}</h1><div style="white-space:pre-wrap;">${esc(out)}</div></body></html>`;
+        downloadBlob(docHtml, safeName(topic, "doc"), "application/msword");
+      }
+      goBtn.textContent = "Downloaded!";
+      setTimeout(() => { goBtn.textContent = "Create & Download"; }, 2000);
+    } catch {
+      goBtn.textContent = "Try again";
+      setTimeout(() => { goBtn.textContent = "Create & Download"; }, 2000);
+    } finally {
+      goBtn.disabled = false;
+    }
+  });
+  goBtn.style.background = "#1a73e8";
+  goBtn.style.color = "#ffffff";
+  goBtn.style.borderColor = "#1a73e8";
+
+  panel.appendChild(topicInput);
+  panel.appendChild(fmtSelect);
+  panel.appendChild(goBtn);
+  bar.insertAdjacentElement("afterend", panel);
+})();

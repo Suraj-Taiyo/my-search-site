@@ -3745,7 +3745,6 @@ ${slideHtml}
   panel.appendChild(fmtSelect);
   panel.appendChild(goBtn);
   bar.insertAdjacentElement("afterend", panel);
-})();
 
 // ===== QuickFind Step 9: Compact Gemini-Style "+" Menu & Sparkle Search Icon =====
 (function initCompactSearchBar() {

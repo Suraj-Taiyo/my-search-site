@@ -101,7 +101,7 @@ export async function onRequestGet({ request, env }) {
     }
   }
 
-  // 3. Call Gemini for a new answer
+  // 3. Call Gemini for a new answer (supports structured code blocks!)
   try {
     const apiUrl =
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent";
@@ -118,14 +118,18 @@ export async function onRequestGet({ request, env }) {
             role: "user",
             parts: [
               {
-                text: `You are QuickFind, a helpful search engine overview assistant. Answer the following search query clearly and concisely in plain text (no markdown symbols like ** or #). Keep it under 120 words.\n\nQuery: ${query}`,
+                text: `You are QuickFind, a helpful search engine overview assistant.
+- For general questions: reply clearly and concisely in plain text (under 150 words, no ** or # headers).
+- When the user asks for code in ANY programming language: wrap the complete, working code inside triple backticks with the language name (for example: \`\`\`html ... \`\`\` or \`\`\`python ... \`\`\`) with proper line breaks and indentation so it can be copied directly into VS Code. Keep explanations brief.
+
+Query: ${query}`,
               },
             ],
           },
         ],
         generationConfig: {
           temperature: 0.3,
-          maxOutputTokens: 600,
+          maxOutputTokens: 1200,
         },
       }),
     });

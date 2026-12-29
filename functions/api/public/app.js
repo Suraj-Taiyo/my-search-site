@@ -2810,3 +2810,21 @@ form.addEventListener("submit", (e) => {
   fileInput.addEventListener("change", () => handleFile(fileInput.files?.[0]));
   camInput.addEventListener("change", () => handleFile(camInput.files?.[0]));
 })();
+
+
+// ===== QuickFind Fix: Auto-Clear Old Follow-Up Chat on New Search =====
+(function initAutoClearFollowUp() {
+  const form = document.getElementById("search-form");
+  if (!form || form.dataset.qfAutoClear === "1") return;
+  form.dataset.qfAutoClear = "1";
+
+  form.addEventListener("submit", () => {
+    const clearBtn = document.querySelector(".qf-clear-chat, #clear-chat-btn");
+    if (clearBtn) {
+      clearBtn.click();
+    } else {
+      const thread = document.querySelector(".qf-thread");
+      if (thread) thread.textContent = "";
+    }
+  });
+})();

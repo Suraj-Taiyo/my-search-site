@@ -1062,3 +1062,155 @@ form.addEventListener("submit", (e) => {
   form.addEventListener("submit", hideBox);
   input.addEventListener("blur", () => setTimeout(hideBox, 150));
 })();
+
+// --- Follow-up Chat Memory inside AI Box ---
+(function initFollowUpChat() {
+  const aiBox = document.getElementById("ai-box");
+  const aiText = document.getElementById("ai-text");
+  const mainForm = document.querySelector("form");
+  const mainInput = mainForm ? mainForm.querySelector('input[type="search"], input[type="text"], input') : null;
+  if (!aiBox || !aiText) return;
+
+  let chatHistory = [];
+  let lastMainQuery = "";
+  let ignoreNextMutation = false;
+
+  // Build the compact follow-up bar
+  const wrap = document.createElement("div");
+  wrap.className = "qf-followup-wrap";
+
+  const fForm = document.createElement("form");
+  fForm.className = "qf-followup-form";
+
+  const fInput = document.createElement("input");
+  fInput.type = "text";
+  fInput.className = "qf-followup-input";
+  fInput.maxLength = 300;
+  fInput.placeholder = "Ask a follow-up question...";
+
+  const fBtn = document.createElement("button");
+  fBtn.type = "submit";
+  fBtn.className = "chip";
+  fBtn.textContent = "Ask";
+
+  fForm.appendChild(fInput);
+  fForm.appendChild(fBtn);
+
+  const meta = document.createElement("div");
+  meta.className = "qf-followup-meta";
+
+  const statusText = document.createElement("span");
+  statusText.textContent = "Memory ready (up to 3 Q&A turns)";
+
+  const resetBtn = document.createElement("button");
+  resetBtn.type = "button";
+  resetBtn.className = "chip";
+  resetBtn.textContent = "Clear chat";
+  resetBtn.addEventListener("click", () => {
+    chatHistory = [];
+    statusText.textContent = "Chat memory cleared";
+    fInput.value = "";
+  });
+
+  meta.appendChild(statusText);
+  meta.appendChild(resetBtn);
+  wrap.appendChild(fForm);
+  wrap.appendChild(meta);
+
+  const aiNote = aiBox.querySelector(".ai-note");
+  if (aiNote) {
+    aiBox.insertBefore(wrap, aiNote);
+  } else {
+    aiBox.appendChild(wrap);
+  }
+
+  // Track new main searches to reset history cleanly
+  if (mainForm && mainInput) {
+    mainForm.addEventListener("submit", () => {
+      const q = mainInput.value.trim();
+      if (q) {
+        lastMainQuery = q;
+        chatHistory = [];
+        statusText.textContent = "Memory ready (up to 3 Q&A turns)";
+      }
+    });
+  }
+
+  document.querySelectorAll(".chip").forEach((chip) => {
+    if (chip.closest(".qf-followup-wrap")) return;
+    chip.addEventListener("click", () => {
+      const q = (chip.dataset.query || chip.textContent || "").trim();
+      if (q) {
+        lastMainQuery = q;
+        chatHistory = [];
+        statusText.textContent = "Memory ready (up to 3 Q&A turns)";
+      }
+    });
+  });
+
+  // Capture the first main AI answer into chatHistory
+  const histObserver = new MutationObserver(() => {
+    if (ignoreNextMutation) return;
+    if (aiText.querySelector(".code-block-wrap")) return;
+    const raw = (aiText.textContent || "").trim();
+    if (
+      raw &&
+      lastMainQuery &&
+      chatHistory.length === 0 &&
+      !/^(thinking|generating|loading|checking|searching)/i.test(raw) &&
+      !/unavailable|limit reached|too many|error/i.test(raw)
+    ) {
+      chatHistory = [
+        { role: "user", text: lastMainQuery },
+        { role: "model", text: raw.slice(0, 1200) },
+      ];
+      statusText.textContent = "Remembering 1 Q&A turn";
+    }
+  });
+  histObserver.observe(aiText, { childList: true, characterData: true, subtree: true });
+
+  // Handle follow-up question submission
+  fForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const q = fInput.value.trim();
+    if (!q) return;
+
+    fBtn.disabled = true;
+    fInput.disabled = true;
+    statusText.textContent = "Thinking with memory...";
+
+    try {
+      const res = await fetch("/api/ask", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ query: q, history: chatHistory }),
+      });
+
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.answer) {
+        statusText.textContent = data.error || "Could not answer follow-up.";
+        return;
+      }
+
+      chatHistory.push({ role: "user", text: q });
+      chatHistory.push({ role: "model", text: String(data.answer).slice(0, 1200) });
+      if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
+
+      ignoreNextMutation = true;
+      aiText.textContent = data.answer;
+      setTimeout(() => {
+        ignoreNextMutation = false;
+      }, 50);
+
+      const turns = Math.floor(chatHistory.length / 2);
+      statusText.textContent = `Remembering ${turns} Q&A turn${turns === 1 ? "" : "s"}`;
+      fInput.value = "";
+    } catch (_) {
+      statusText.textContent = "Network error. Please try again.";
+    } finally {
+      fBtn.disabled = false;
+      fInput.disabled = false;
+      fInput.focus();
+    }
+  });
+})();

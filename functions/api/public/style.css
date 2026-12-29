@@ -1081,3 +1081,178 @@ body.qf-dark .qf-msg-ai {
   background: #3c4043 !important;
   color: #e8eaed !important;
 }
+
+/* ===== QuickFind Themes Upgrade (Light, Dark, Ocean, Sunset, Forest) ===== */
+.qf-theme-popup {
+  position: fixed;
+  top: 62px;
+  right: 60px;
+  width: 210px;
+  z-index: 960;
+  background: #ffffff;
+  border: 1px solid #dadce0;
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.18);
+  display: none;
+}
+
+.qf-theme-popup.open {
+  display: block;
+}
+
+.qf-theme-option {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease;
+}
+
+.qf-theme-option:hover {
+  background: rgba(128, 128, 128, 0.16);
+}
+
+.qf-theme-option.active {
+  background: rgba(66, 133, 244, 0.22);
+  font-weight: 700;
+}
+
+.qf-theme-dot {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  flex-shrink: 0;
+}
+
+.qf-app-svg {
+  width: 34px;
+  height: 34px;
+  display: block;
+}
+
+/* Dark theme popup support */
+body.qf-dark .qf-theme-popup,
+body.qf-theme-ocean .qf-theme-popup,
+body.qf-theme-sunset .qf-theme-popup,
+body.qf-theme-forest .qf-theme-popup {
+  background: #28292c;
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e8eaed;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+/* Ocean Theme */
+body.qf-theme-ocean {
+  background: linear-gradient(160deg, #0b192c 0%, #102a43 50%, #1e3a5f 100%) !important;
+  color: #e6f1ff !important;
+  min-height: 100vh;
+}
+body.qf-theme-ocean .qf-icon-btn,
+body.qf-theme-ocean .qf-apps-popup,
+body.qf-theme-ocean .qf-theme-popup,
+body.qf-theme-ocean #ai-box,
+body.qf-theme-ocean #weather-box,
+body.qf-theme-ocean .qf-img-strip,
+body.qf-theme-ocean .qf-img-grid,
+body.qf-theme-ocean .qf-suggest-box,
+body.qf-theme-ocean .qf-thread,
+body.qf-theme-ocean .result-card,
+body.qf-theme-ocean .qf-tab,
+body.qf-theme-ocean .chip,
+body.qf-theme-ocean .quick-chip {
+  background: rgba(16, 42, 67, 0.92) !important;
+  border-color: rgba(100, 181, 246, 0.25) !important;
+  color: #e6f1ff !important;
+}
+body.qf-theme-ocean .qf-app-item { color: #e6f1ff; }
+body.qf-theme-ocean .qf-app-item:hover { background: rgba(100, 181, 246, 0.16); }
+body.qf-theme-ocean .qf-apps-title { color: #90caf9; }
+body.qf-theme-ocean a { color: #64b5f6; }
+body.qf-theme-ocean input[type="text"],
+body.qf-theme-ocean input[type="search"],
+body.qf-theme-ocean textarea {
+  background: rgba(11, 25, 44, 0.9) !important;
+  color: #e6f1ff !important;
+  border-color: rgba(100, 181, 246, 0.35) !important;
+}
+
+/* Sunset Theme */
+body.qf-theme-sunset {
+  background: linear-gradient(160deg, #1f102e 0%, #3b1d4a 55%, #5b2333 100%) !important;
+  color: #fdf2f8 !important;
+  min-height: 100vh;
+}
+body.qf-theme-sunset .qf-icon-btn,
+body.qf-theme-sunset .qf-apps-popup,
+body.qf-theme-sunset .qf-theme-popup,
+body.qf-theme-sunset #ai-box,
+body.qf-theme-sunset #weather-box,
+body.qf-theme-sunset .qf-img-strip,
+body.qf-theme-sunset .qf-img-grid,
+body.qf-theme-sunset .qf-suggest-box,
+body.qf-theme-sunset .qf-thread,
+body.qf-theme-sunset .result-card,
+body.qf-theme-sunset .qf-tab,
+body.qf-theme-sunset .chip,
+body.qf-theme-sunset .quick-chip {
+  background: rgba(52, 23, 61, 0.92) !important;
+  border-color: rgba(251, 146, 60, 0.28) !important;
+  color: #fdf2f8 !important;
+}
+body.qf-theme-sunset .qf-app-item { color: #fdf2f8; }
+body.qf-theme-sunset .qf-app-item:hover { background: rgba(251, 146, 60, 0.16); }
+body.qf-theme-sunset .qf-apps-title { color: #fdba74; }
+body.qf-theme-sunset a { color: #fdba74; }
+body.qf-theme-sunset input[type="text"],
+body.qf-theme-sunset input[type="search"],
+body.qf-theme-sunset textarea {
+  background: rgba(31, 16, 46, 0.9) !important;
+  color: #fdf2f8 !important;
+  border-color: rgba(251, 146, 60, 0.35) !important;
+}
+
+/* Forest Theme */
+body.qf-theme-forest {
+  background: linear-gradient(160deg, #0b1f1a 0%, #12332a 55%, #19473a 100%) !important;
+  color: #e6fffa !important;
+  min-height: 100vh;
+}
+body.qf-theme-forest .qf-icon-btn,
+body.qf-theme-forest .qf-apps-popup,
+body.qf-theme-forest .qf-theme-popup,
+body.qf-theme-forest #ai-box,
+body.qf-theme-forest #weather-box,
+body.qf-theme-forest .qf-img-strip,
+body.qf-theme-forest .qf-img-grid,
+body.qf-theme-forest .qf-suggest-box,
+body.qf-theme-forest .qf-thread,
+body.qf-theme-forest .result-card,
+body.qf-theme-forest .qf-tab,
+body.qf-theme-forest .chip,
+body.qf-theme-forest .quick-chip {
+  background: rgba(18, 51, 42, 0.92) !important;
+  border-color: rgba(94, 234, 212, 0.25) !important;
+  color: #e6fffa !important;
+}
+body.qf-theme-forest .qf-app-item { color: #e6fffa; }
+body.qf-theme-forest .qf-app-item:hover { background: rgba(94, 234, 212, 0.16); }
+body.qf-theme-forest .qf-apps-title { color: #5eead4; }
+body.qf-theme-forest a { color: #5eead4; }
+body.qf-theme-forest input[type="text"],
+body.qf-theme-forest input[type="search"],
+body.qf-theme-forest textarea {
+  background: rgba(11, 31, 26, 0.9) !important;
+  color: #e6fffa !important;
+  border-color: rgba(94, 234, 212, 0.35) !important;
+}

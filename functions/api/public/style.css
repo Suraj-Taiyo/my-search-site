@@ -1785,3 +1785,54 @@ body.qf-dark .results > * a { color: #8ab4f8 !important; }
 body.qf-theme-ocean .results > * a { color: #7cc4fa !important; }
 body.qf-theme-sunset .results > * a { color: #fdba74 !important; }
 body.qf-theme-forest .results > * a { color: #5eead4 !important; }
+
+/* ===== QuickFind Step 6 Fix: Bright Visible + and Camera Buttons ===== */
+.qf-upload-btn,
+.qf-cam-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  padding: 0 !important;
+  margin: 0 2px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(128, 128, 128, 0.3) !important;
+  background: rgba(128, 128, 128, 0.14) !important;
+  color: #202124 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  cursor: pointer !important;
+  flex-shrink: 0 !important;
+  transition: background 0.15s ease, transform 0.12s ease !important;
+}
+
+.qf-upload-btn:hover,
+.qf-cam-btn:hover {
+  background: rgba(66, 133, 244, 0.25) !important;
+  transform: translateY(-1px) !important;
+}
+
+.qf-upload-btn svg,
+.qf-cam-btn svg {
+  width: 19px !important;
+  height: 19px !important;
+  display: block !important;
+  stroke: currentColor !important;
+  visibility: visible !important;
+}
+
+/* Bright white icons on Dark, Ocean, Sunset & Forest themes */
+body.qf-dark .qf-upload-btn,
+body.qf-dark .qf-cam-btn,
+body.qf-theme-ocean .qf-upload-btn,
+body.qf-theme-ocean .qf-cam-btn,
+body.qf-theme-sunset .qf-upload-btn,
+body.qf-theme-sunset .qf-cam-btn,
+body.qf-theme-forest .qf-upload-btn,
+body.qf-theme-forest .qf-cam-btn {
+  color: #f8fafc !important;
+  background: rgba(255, 255, 255, 0.14) !important;
+  border-color: rgba(255, 255, 255, 0.25) !important;
+}

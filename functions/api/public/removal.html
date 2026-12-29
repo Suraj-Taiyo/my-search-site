@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Request Website Removal — QuickFind</title>
+  <link rel="stylesheet" href="/style.css" />
+  <style>
+    .rm-wrap { max-width: 680px; margin: 40px auto; padding: 0 18px 60px; }
+    .rm-card {
+      background: rgba(128,128,128,0.08);
+      border: 1px solid rgba(128,128,128,0.28);
+      border-radius: 16px;
+      padding: 22px;
+      margin-top: 18px;
+    }
+    .rm-label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+    .rm-input, .rm-textarea {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid rgba(128,128,128,0.35);
+      background: transparent;
+      color: inherit;
+      font-size: 14px;
+    }
+    .rm-btn {
+      margin-top: 16px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: 999px;
+      background: #1a73e8;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rm-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .rm-code {
+      display: block;
+      padding: 10px 12px;
+      margin: 8px 0;
+      border-radius: 10px;
+      background: rgba(0,0,0,0.25);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      word-break: break-all;
+      user-select: all;
+    }
+    .rm-msg { margin-top: 12px; font-size: 13.5px; line-height: 1.5; }
+    .rm-ok { color: #34a853; font-weight: 600; }
+    .rm-err { color: #ea4335; font-weight: 600; }
+    .rm-hidden { display: none; }
+    .rm-back { display: inline-block; margin-bottom: 10px; text-decoration: none; color: #8ab4f8; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main class="rm-wrap">
+    <a class="rm-back" href="/">&larr; Back to QuickFind</a>
+    <h1>Request Website Removal</h1>
+    <p style="opacity:0.8;font-size:14px;">
+      Verify that you own a website to request removing its listing and icon from QuickFind. No email required.
+    </p>
+
+    <section class="rm-card" id="step-1">
+      <h2 style="margin-top:0;font-size:17px;">1. Enter your website</h2>
+      <label class="rm-label" for="rm-url">Website URL (https://)</label>
+      <input class="rm-input" id="rm-url" type="url" placeholder="https://example.com" required />
+
+      <label class="rm-label" for="rm-reason">Reason (optional)</label>
+      <textarea class="rm-textarea" id="rm-reason" rows="2" maxlength="400" placeholder="e.g. Owner opt-out / site moved"></textarea>
+
+      <button class="rm-btn" id="rm-start-btn" type="button">Get Verification Code</button>
+      <div class="rm-msg" id="rm-msg-1"></div>
+    </section>
+
+    <section class="rm-card rm-hidden" id="step-2">
+      <h2 style="margin-top:0;font-size:17px;">2. Prove you own <span id="rm-host"></span></h2>
+      <p style="font-size:13.5px;opacity:0.85;">Add <strong>either</strong> of the following to your live site, then click <strong>Verify Ownership</strong>:</p>
+
+      <p style="font-size:13px;font-weight:600;margin-bottom:4px;">Option A — Meta tag inside your homepage &lt;head&gt;:</p>
+      <code class="rm-code" id="rm-meta"></code>
+
+      <p style="font-size:13px;font-weight:600;margin:14px 0 4px;">Option B — Text file at <span id="rm-file-url"></span>:</p>
+      <code class="rm-code" id="rm-token"></code>
+
+      <button class="rm-btn" id="rm-verify-btn" type="button">Verify Ownership &amp; Submit</button>
+      <div class="rm-msg" id="rm-msg-2"></div>
+    </section>
+  </main>
+
+  <script src="/removal-page.js" defer></script>
+</body>
+</html>

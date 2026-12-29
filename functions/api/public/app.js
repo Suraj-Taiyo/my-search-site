@@ -991,3 +991,74 @@ form.addEventListener("submit", (e) => {
     recognition.start();
   });
 })();
+// --- Live Autocomplete Suggestions ---
+(function initAutocomplete() {
+  const form = document.querySelector("form");
+  const input = form ? form.querySelector('input[type="search"], input[type="text"], input') : null;
+  if (!form || !input) return;
+
+  input.setAttribute("autocomplete", "off");
+
+  const box = document.createElement("div");
+  box.className = "qf-suggest-box hidden";
+  form.insertAdjacentElement("afterend", box);
+
+  let timer = null;
+  let lastQuery = "";
+
+  function hideBox() {
+    box.classList.add("hidden");
+    box.textContent = "";
+  }
+
+  function renderSuggestions(items) {
+    box.textContent = "";
+    if (!items || items.length === 0) {
+      hideBox();
+      return;
+    }
+    for (const text of items) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qf-suggest-item";
+      btn.textContent = text;
+      btn.addEventListener("mousedown", (e) => {
+        e.preventDefault();
+        input.value = text;
+        hideBox();
+        if (form.requestSubmit) {
+          form.requestSubmit();
+        } else {
+          form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        }
+      });
+      box.appendChild(btn);
+    }
+    box.classList.remove("hidden");
+  }
+
+  input.addEventListener("input", () => {
+    const q = input.value.trim();
+    clearTimeout(timer);
+    if (q.length < 2) {
+      hideBox();
+      return;
+    }
+    timer = setTimeout(async () => {
+      lastQuery = q;
+      try {
+        const res = await fetch(`/api/suggest?q=${encodeURIComponent(q)}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (input.value.trim() === lastQuery) {
+          renderSuggestions(data.suggestions || []);
+        }
+      } catch (_) {
+        hideBox();
+      }
+    }, 180);
+  });
+
+  form.addEventListener("submit", hideBox);
+  input.addEventListener("blur", () => setTimeout(hideBox, 150));
+})();

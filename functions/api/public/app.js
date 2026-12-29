@@ -3977,3 +3977,13 @@ if (bar) {
     true
   );
 })();
+
+
+// ===== QuickFind Cleanup: Remove Duplicate "Generate File" Buttons from Export Bar =====
+(function hideDuplicateGenerateButtons() {
+  document.querySelectorAll(".qf-export-bar button").forEach((btn) => {
+    if ((btn.textContent || "").includes("Generate File")) {
+      btn.style.display = "none";
+    }
+  });
+})();

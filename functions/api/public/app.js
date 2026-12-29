@@ -3987,3 +3987,173 @@ if (bar) {
     }
   });
 })();
+
+
+// ===== QuickFind Step 11: Live Notification Bell (Screenshot 3 Style) =====
+(function initNotificationBell() {
+  const topbar = document.querySelector(".qf-topbar");
+  if (!topbar || document.querySelector(".qf-bell-btn")) return;
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const bellBtn = document.createElement("button");
+  bellBtn.type = "button";
+  bellBtn.className = "qf-icon-btn qf-bell-btn";
+  bellBtn.title = "Live News & Notifications";
+  bellBtn.setAttribute("aria-label", "Notifications");
+  bellBtn.style.position = "relative";
+
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", "19");
+  svg.setAttribute("height", "19");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2");
+  svg.setAttribute("stroke-linecap", "round");
+  svg.setAttribute("stroke-linejoin", "round");
+  [
+    "M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9",
+    "M13.73 21a2 2 0 0 1-3.46 0",
+  ].forEach((d) => {
+    const p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", d);
+    svg.appendChild(p);
+  });
+  bellBtn.appendChild(svg);
+
+  // Red unread dot
+  const dot = document.createElement("span");
+  dot.className = "qf-bell-dot";
+  dot.style.cssText =
+    "position:absolute;top:7px;right:8px;width:8px;height:8px;border-radius:999px;background:#ef4444;border:1.5px solid #202124;";
+  bellBtn.appendChild(dot);
+
+  // Insert bell right before Theme button in top-right bar
+  topbar.insertBefore(bellBtn, topbar.firstChild);
+
+  // Popup panel
+  const popup = document.createElement("div");
+  popup.className = "qf-bell-popup";
+  popup.style.cssText =
+    "position:fixed;top:62px;right:14px;width:330px;max-width:calc(100vw - 28px);max-height:74vh;overflow-y:auto;z-index:965;border-radius:20px;padding:14px;box-shadow:0 12px 34px rgba(0,0,0,0.45);display:none;border:1px solid rgba(128,128,128,0.28);background:#28292c;color:#f1f3f4;";
+
+  function syncTheme() {
+    const isLight =
+      !document.body.classList.contains("qf-dark") &&
+      !document.body.classList.contains("qf-theme-ocean") &&
+      !document.body.classList.contains("qf-theme-sunset") &&
+      !document.body.classList.contains("qf-theme-forest");
+    popup.style.background = isLight ? "#ffffff" : "#28292c";
+    popup.style.color = isLight ? "#202124" : "#f1f3f4";
+  }
+
+  const header = document.createElement("div");
+  header.style.cssText =
+    "display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;";
+  const title = document.createElement("span");
+  title.textContent = "Notifications";
+  title.style.cssText = "font-size:15px;font-weight:700;";
+
+  const tabRow = document.createElement("div");
+  tabRow.style.cssText = "display:flex;gap:6px;";
+  const listEl = document.createElement("div");
+  listEl.style.cssText = "display:flex;flex-direction:column;gap:6px;";
+
+  let activeFeed = "IN";
+  const feedBtns = {};
+
+  async function loadFeed(code) {
+    activeFeed = code;
+    Object.entries(feedBtns).forEach(([k, b]) => {
+      b.style.background = k === code ? "#1a73e8" : "rgba(128,128,128,0.18)";
+      b.style.color = k === code ? "#ffffff" : "inherit";
+    });
+    listEl.textContent = "";
+    const loading = document.createElement("div");
+    loading.textContent = "Loading live headlines...";
+    loading.style.cssText = "font-size:13px;opacity:0.7;padding:12px 4px;";
+    listEl.appendChild(loading);
+
+    try {
+      const res = await fetch(`/api/trending?country=${encodeURIComponent(code)}`);
+      const data = await res.json();
+      listEl.textContent = "";
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (!items.length) {
+        const empty = document.createElement("div");
+        empty.textContent = "No live updates right now.";
+        empty.style.cssText = "font-size:13px;opacity:0.7;padding:12px 4px;";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      items.forEach((headline) => {
+        const itemBtn = document.createElement("button");
+        itemBtn.type = "button";
+        itemBtn.style.cssText =
+          "width:100%;text-align:left;padding:10px 10px;border-radius:12px;border:1px solid rgba(128,128,128,0.18);background:rgba(128,128,128,0.08);color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:3px;";
+        const top = document.createElement("span");
+        top.textContent = headline;
+        top.style.cssText = "font-size:13.5px;font-weight:600;line-height:1.35;";
+        const sub = document.createElement("span");
+        sub.textContent = `${code === "IN" ? "India" : "World"} · Tap to search`;
+        sub.style.cssText = "font-size:11.5px;opacity:0.65;";
+        itemBtn.appendChild(top);
+        itemBtn.appendChild(sub);
+        itemBtn.addEventListener("click", () => {
+          popup.style.display = "none";
+          const input = document.getElementById("search-input");
+          const form = document.getElementById("search-form");
+          if (!input || !form) return;
+          input.value = headline;
+          if (form.requestSubmit) form.requestSubmit();
+          else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+        });
+        listEl.appendChild(itemBtn);
+      });
+    } catch {
+      listEl.textContent = "Could not load headlines.";
+    }
+  }
+
+  [
+    ["IN", "India"],
+    ["WORLD", "World"],
+  ].forEach(([code, label]) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = label;
+    b.style.cssText =
+      "padding:4px 10px;border-radius:999px;border:none;font-size:12px;font-weight:600;cursor:pointer;";
+    b.addEventListener("click", () => loadFeed(code));
+    feedBtns[code] = b;
+    tabRow.appendChild(b);
+  });
+
+  header.appendChild(title);
+  header.appendChild(tabRow);
+  popup.appendChild(header);
+  popup.appendChild(listEl);
+  document.body.appendChild(popup);
+
+  bellBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    syncTheme();
+    const isOpen = popup.style.display === "block";
+    document.querySelectorAll(".qf-apps-popup, .qf-theme-popup").forEach((p) => p.classList.remove("open"));
+    popup.style.display = isOpen ? "none" : "block";
+    if (!isOpen) {
+      dot.style.display = "none";
+      loadFeed(activeFeed);
+    }
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!popup.contains(e.target) && !bellBtn.contains(e.target)) {
+      popup.style.display = "none";
+    }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") popup.style.display = "none";
+  });
+})();

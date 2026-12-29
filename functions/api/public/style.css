@@ -1432,3 +1432,158 @@ body.qf-theme-sunset .qf-drawer { background: #281434; color: #fdf2f8; border-co
 
 body.qf-theme-forest .qf-menu-btn,
 body.qf-theme-forest .qf-drawer { background: #0e2821; color: #e6fffa; border-color: rgba(94, 234, 212, 0.25); }
+
+/* ===== QuickFind Fix: Crisp Readable Text on ALL Dark & Color Themes ===== */
+body.qf-dark,
+body.qf-dark #ai-box,
+body.qf-dark #ai-box p,
+body.qf-dark #ai-box li,
+body.qf-dark #ai-box span,
+body.qf-dark #ai-box div,
+body.qf-dark #ai-box h1,
+body.qf-dark #ai-box h2,
+body.qf-dark #ai-box h3,
+body.qf-dark #ai-box h4,
+body.qf-dark #ai-box strong,
+body.qf-dark #weather-box,
+body.qf-dark #weather-box *,
+body.qf-dark #results,
+body.qf-dark #results p,
+body.qf-dark #results span,
+body.qf-dark #results div,
+body.qf-dark #results h3,
+body.qf-dark .result-card,
+body.qf-dark .result-card p,
+body.qf-dark .result-card div,
+body.qf-dark .result-card span,
+body.qf-dark .qf-thread *,
+body.qf-dark .qf-img-strip *,
+body.qf-dark .qf-img-grid *,
+body.qf-dark footer,
+body.qf-dark footer *,
+body.qf-theme-ocean,
+body.qf-theme-ocean #ai-box *,
+body.qf-theme-ocean #weather-box *,
+body.qf-theme-ocean #results p,
+body.qf-theme-ocean #results span,
+body.qf-theme-ocean #results div,
+body.qf-theme-ocean .result-card *,
+body.qf-theme-ocean .qf-thread *,
+body.qf-theme-ocean .qf-img-strip *,
+body.qf-theme-ocean .qf-img-grid *,
+body.qf-theme-ocean footer,
+body.qf-theme-ocean footer *,
+body.qf-theme-sunset,
+body.qf-theme-sunset #ai-box *,
+body.qf-theme-sunset #weather-box *,
+body.qf-theme-sunset #results p,
+body.qf-theme-sunset #results span,
+body.qf-theme-sunset #results div,
+body.qf-theme-sunset .result-card *,
+body.qf-theme-sunset .qf-thread *,
+body.qf-theme-sunset .qf-img-strip *,
+body.qf-theme-sunset .qf-img-grid *,
+body.qf-theme-sunset footer,
+body.qf-theme-sunset footer *,
+body.qf-theme-forest,
+body.qf-theme-forest #ai-box *,
+body.qf-theme-forest #weather-box *,
+body.qf-theme-forest #results p,
+body.qf-theme-forest #results span,
+body.qf-theme-forest #results div,
+body.qf-theme-forest .result-card *,
+body.qf-theme-forest .qf-thread *,
+body.qf-theme-forest .qf-img-strip *,
+body.qf-theme-forest .qf-img-grid *,
+body.qf-theme-forest footer,
+body.qf-theme-forest footer * {
+  color: #f1f3f4 !important;
+}
+
+/* Keep links bright & clickable on dark themes */
+body.qf-dark a,
+body.qf-dark #results a,
+body.qf-dark #ai-box a {
+  color: #8ab4f8 !important;
+}
+body.qf-theme-ocean a,
+body.qf-theme-ocean #results a,
+body.qf-theme-ocean #ai-box a {
+  color: #7cc4fa !important;
+}
+body.qf-theme-sunset a,
+body.qf-theme-sunset #results a,
+body.qf-theme-sunset #ai-box a {
+  color: #fdba74 !important;
+}
+body.qf-theme-forest a,
+body.qf-theme-forest #results a,
+body.qf-theme-forest #ai-box a {
+  color: #5eead4 !important;
+}
+
+/* Keep AI subtle note, URLs, and image captions readable */
+body.qf-dark .ai-note,
+body.qf-theme-ocean .ai-note,
+body.qf-theme-sunset .ai-note,
+body.qf-theme-forest .ai-note,
+body.qf-dark .result-url,
+body.qf-theme-ocean .result-url,
+body.qf-theme-sunset .result-url,
+body.qf-theme-forest .result-url {
+  color: #cbd5e1 !important;
+}
+
+/* Keep active tabs & blue chat bubbles crisp */
+body.qf-dark .qf-tab.active,
+body.qf-theme-ocean .qf-tab.active,
+body.qf-theme-sunset .qf-tab.active,
+body.qf-theme-forest .qf-tab.active {
+  color: #111827 !important;
+  background: #8ab4f8 !important;
+}
+
+/* Keep code blocks & inline code readable */
+body.qf-dark .code-block-wrap,
+body.qf-theme-ocean .code-block-wrap,
+body.qf-theme-sunset .code-block-wrap,
+body.qf-theme-forest .code-block-wrap,
+body.qf-dark pre,
+body.qf-theme-ocean pre,
+body.qf-theme-sunset pre,
+body.qf-theme-forest pre {
+  background: #0f172a !important;
+  color: #e2e8f0 !important;
+}
+
+/* Keep AI bubble text readable and user bubble crisp white */
+body.qf-dark .qf-msg-user,
+body.qf-theme-ocean .qf-msg-user,
+body.qf-theme-sunset .qf-msg-user,
+body.qf-theme-forest .qf-msg-user {
+  background: #1a73e8 !important;
+  color: #ffffff !important;
+}
+
+/* Keep autocomplete dropdown items crisp */
+body.qf-dark .qf-suggest-item,
+body.qf-theme-ocean .qf-suggest-item,
+body.qf-theme-sunset .qf-suggest-item,
+body.qf-theme-forest .qf-suggest-item {
+  color: #f1f3f4 !important;
+}
+body.qf-dark .qf-suggest-item:hover,
+body.qf-theme-ocean .qf-suggest-item:hover,
+body.qf-theme-sunset .qf-suggest-item:hover,
+body.qf-theme-forest .qf-suggest-item:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Keep image cards on dark themes clearly separated */
+body.qf-dark .qf-img-card,
+body.qf-theme-ocean .qf-img-card,
+body.qf-theme-sunset .qf-img-card,
+body.qf-theme-forest .qf-img-card {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}

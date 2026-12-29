@@ -2189,3 +2189,57 @@ form.addEventListener("submit", (e) => {
 
   renderHistory("");
 })();
+
+
+// ===== QuickFind Step 3: Festival & World-Event Logo ("QuickFind Doodles") =====
+(function initFestivalLogo() {
+  const logo = document.querySelector(".logo");
+  if (!logo || document.querySelector(".qf-doodle-badge")) return;
+
+  const now = new Date();
+  const key = `${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+  // Add or edit festival/event dates anytime (MM-DD format)
+  const EVENTS = {
+    "01-01": { emoji: "🎆", text: "Happy New Year!", color: "#f59e0b" },
+    "01-26": { emoji: "🇮🇳", text: "Happy Republic Day", color: "#ff9933" },
+    "02-28": { emoji: "🔬", text: "National Science Day", color: "#38bdf8" },
+    "03-04": { emoji: "🎨", text: "Happy Holi!", color: "#ec4899" },
+    "04-22": { emoji: "🌍", text: "Happy Earth Day", color: "#22c55e" },
+    "06-21": { emoji: "🧘", text: "International Yoga Day", color: "#14b8a6" },
+    "08-15": { emoji: "🇮🇳", text: "Happy Independence Day", color: "#138808" },
+    "10-02": { emoji: "🕊️", text: "Gandhi Jayanti", color: "#60a5fa" },
+    "11-08": { emoji: "🪔", text: "Happy Diwali!", color: "#fbbf24" },
+    "11-14": { emoji: "🎈", text: "Happy Children's Day", color: "#f472b6" },
+    "12-25": { emoji: "🎄", text: "Merry Christmas!", color: "#ef4444" },
+    "12-31": { emoji: "✨", text: "New Year's Eve", color: "#a78bfa" },
+  };
+
+  // Optional: set ?doodle=11-08 in the URL to preview Diwali anytime!
+  const preview = new URLSearchParams(window.location.search).get("doodle");
+  const event = EVENTS[preview] || EVENTS[key];
+  if (!event) return;
+
+  const badge = document.createElement("div");
+  badge.className = "qf-doodle-badge";
+  badge.textContent = `${event.emoji} ${event.text}`;
+  badge.style.cssText = [
+    "display:inline-flex",
+    "align-items:center",
+    "gap:6px",
+    "margin:-8px auto 14px",
+    "padding:4px 12px",
+    "border-radius:999px",
+    "font-size:12px",
+    "font-weight:600",
+    "letter-spacing:0.02em",
+    `color:${event.color}`,
+    `border:1px solid ${event.color}55`,
+    `background:${event.color}18`,
+  ].join(";");
+
+  const wrap = document.createElement("div");
+  wrap.style.textAlign = "center";
+  wrap.appendChild(badge);
+  logo.insertAdjacentElement("afterend", wrap);
+})();

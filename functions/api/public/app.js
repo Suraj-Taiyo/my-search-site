@@ -4157,3 +4157,109 @@ if (bar) {
     if (e.key === "Escape") popup.style.display = "none";
   });
 })();
+
+
+/* Google-style website favicons & clean domain header on search results */
+(function initResultFavicons() {
+  function formatPath(u) {
+    const cleanHost = u.hostname.replace(/^www\./i, "");
+    const rawPath = (u.pathname || "").replace(/\/+$/, "");
+    if (!rawPath || rawPath === "/") return "https://" + cleanHost;
+    const trimmed = rawPath.length > 42 ? rawPath.slice(0, 42) + "..." : rawPath;
+    return "https://" + cleanHost + trimmed;
+  }
+
+  function decorateCard(card) {
+    if (!card || card.nodeType !== 1 || card.dataset.qfFaviconDone === "1") return;
+    if (card.querySelector(".qf-site-head")) {
+      card.dataset.qfFaviconDone = "1";
+      return;
+    }
+
+    const link = card.querySelector('a[href^="http://"], a[href^="https://"]');
+    if (!link) return;
+
+    let parsed;
+    try {
+      parsed = new URL(link.href);
+    } catch {
+      return;
+    }
+
+    const host = parsed.hostname;
+    const cleanDomain = host.replace(/^www\./i, "");
+    const fallbackLetter = (cleanDomain[0] || "W").toUpperCase();
+
+    const head = document.createElement("div");
+    head.className = "qf-site-head";
+
+    const iconWrap = document.createElement("div");
+    iconWrap.className = "qf-site-icon-wrap";
+
+    const img = document.createElement("img");
+    img.className = "qf-site-icon";
+    img.alt = "";
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.src =
+      "https://www.google.com/s2/favicons?domain=" +
+      encodeURIComponent(host) +
+      "&sz=64";
+
+    let triedBackup = false;
+    img.addEventListener("error", () => {
+      if (!triedBackup) {
+        triedBackup = true;
+        img.src =
+          "https://icons.duckduckgo.com/ip3/" +
+          encodeURIComponent(host) +
+          ".ico";
+      } else {
+        iconWrap.textContent = fallbackLetter;
+      }
+    });
+
+    iconWrap.appendChild(img);
+
+    const meta = document.createElement("div");
+    meta.className = "qf-site-meta";
+
+    const domainEl = document.createElement("span");
+    domainEl.className = "qf-site-domain";
+    domainEl.textContent = cleanDomain;
+
+    const urlEl = document.createElement("span");
+    urlEl.className = "qf-site-url";
+    urlEl.textContent = formatPath(parsed);
+
+    meta.appendChild(domainEl);
+    meta.appendChild(urlEl);
+
+    head.appendChild(iconWrap);
+    head.appendChild(meta);
+
+    card.insertBefore(head, card.firstChild);
+    card.dataset.qfFaviconDone = "1";
+  }
+
+  function scanResults() {
+    const container = document.getElementById("results");
+    if (!container) return;
+    Array.from(container.children).forEach(decorateCard);
+  }
+
+  function start() {
+    const container = document.getElementById("results");
+    if (!container) return;
+    scanResults();
+    const observer = new MutationObserver(scanResults);
+    observer.observe(container, { childList: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();

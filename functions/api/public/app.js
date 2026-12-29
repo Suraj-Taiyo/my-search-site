@@ -911,3 +911,83 @@ form.addEventListener("submit", (e) => {
   observer.observe(aiText, { childList: true, characterData: true, subtree: true });
   formatAiText();
 })();
+
+// --- Voice Search Mic Button + "/" Keyboard Shortcut ---
+(function initVoiceAndShortcut() {
+  const form = document.querySelector("form");
+  const input = form ? form.querySelector('input[type="search"], input[type="text"], input') : null;
+  if (!form || !input) return;
+
+  // Press "/" anywhere outside an input to focus the search box
+  document.addEventListener("keydown", (e) => {
+    const tag = (document.activeElement?.tagName || "").toLowerCase();
+    if (e.key === "/" && tag !== "input" && tag !== "textarea" && !e.ctrlKey && !e.metaKey) {
+      e.preventDefault();
+      input.focus();
+      input.select();
+    }
+  });
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) return; // Hide mic on browsers without voice support
+
+  const micBtn = document.createElement("button");
+  micBtn.type = "button";
+  micBtn.className = "voice-btn";
+  micBtn.title = "Voice search";
+  micBtn.setAttribute("aria-label", "Voice search");
+  micBtn.textContent = "🎤";
+
+  const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+  if (submitBtn && submitBtn.parentNode === form) {
+    form.insertBefore(micBtn, submitBtn);
+  } else {
+    input.insertAdjacentElement("afterend", micBtn);
+  }
+
+  let recognition = null;
+  let listening = false;
+
+  micBtn.addEventListener("click", () => {
+    if (listening && recognition) {
+      recognition.stop();
+      return;
+    }
+
+    recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = () => {
+      listening = true;
+      micBtn.classList.add("listening");
+      input.placeholder = "Listening...";
+    };
+
+    recognition.onresult = (event) => {
+      const transcript = event?.results?.[0]?.[0]?.transcript?.trim() || "";
+      if (!transcript) return;
+      input.value = transcript;
+      if (form.requestSubmit) {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      }
+    };
+
+    recognition.onerror = () => {
+      listening = false;
+      micBtn.classList.remove("listening");
+      input.placeholder = "Search QuickFind...";
+    };
+
+    recognition.onend = () => {
+      listening = false;
+      micBtn.classList.remove("listening");
+      input.placeholder = "Search QuickFind...";
+    };
+
+    recognition.start();
+  });
+})();

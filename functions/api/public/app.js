@@ -1063,7 +1063,7 @@ form.addEventListener("submit", (e) => {
   input.addEventListener("blur", () => setTimeout(hideBox, 150));
 })();
 
-// --- Follow-up Chat Memory inside AI Box ---
+// --- Follow-up Chat Memory inside AI Box (Full Thread View) ---
 (function initFollowUpChat() {
   const aiBox = document.getElementById("ai-box");
   const aiText = document.getElementById("ai-text");
@@ -1073,9 +1073,86 @@ form.addEventListener("submit", (e) => {
 
   let chatHistory = [];
   let lastMainQuery = "";
-  let ignoreNextMutation = false;
 
-  // Build the compact follow-up bar
+  // Helper: render text + copyable code blocks safely inside any bubble
+  function renderRichContent(container, raw) {
+    container.textContent = "";
+    const text = String(raw || "");
+    if (!text.includes("```")) {
+      container.textContent = text;
+      return;
+    }
+
+    const regex = /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        const before = text.slice(lastIndex, match.index).trim();
+        if (before) {
+          const p = document.createElement("p");
+          p.textContent = before;
+          container.appendChild(p);
+        }
+      }
+
+      const lang = match[1] || "code";
+      const code = match[2].replace(/\r\n/g, "\n").replace(/\n$/, "");
+
+      const wrap = document.createElement("div");
+      wrap.className = "code-block-wrap";
+
+      const header = document.createElement("div");
+      header.className = "code-block-header";
+
+      const langEl = document.createElement("span");
+      langEl.className = "code-lang";
+      langEl.textContent = lang;
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-code-btn";
+      copyBtn.textContent = "Copy";
+      copyBtn.addEventListener("click", () => {
+        const done = () => {
+          copyBtn.textContent = "Copied!";
+          setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).then(done).catch(() => {});
+        }
+      });
+
+      header.appendChild(langEl);
+      header.appendChild(copyBtn);
+
+      const pre = document.createElement("pre");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = code;
+      pre.appendChild(codeEl);
+
+      wrap.appendChild(header);
+      wrap.appendChild(pre);
+      container.appendChild(wrap);
+
+      lastIndex = regex.lastIndex;
+    }
+
+    if (lastIndex < text.length) {
+      const after = text.slice(lastIndex).trim();
+      if (after) {
+        const p = document.createElement("p");
+        p.textContent = after;
+        container.appendChild(p);
+      }
+    }
+  }
+
+  // Scrollable thread container + follow-up bar
+  const thread = document.createElement("div");
+  thread.className = "qf-thread hidden";
+
   const wrap = document.createElement("div");
   wrap.className = "qf-followup-wrap";
 
@@ -1108,7 +1185,9 @@ form.addEventListener("submit", (e) => {
   resetBtn.textContent = "Clear chat";
   resetBtn.addEventListener("click", () => {
     chatHistory = [];
-    statusText.textContent = "Chat memory cleared";
+    thread.textContent = "";
+    thread.classList.add("hidden");
+    statusText.textContent = "Chat thread cleared";
     fInput.value = "";
   });
 
@@ -1119,20 +1198,25 @@ form.addEventListener("submit", (e) => {
 
   const aiNote = aiBox.querySelector(".ai-note");
   if (aiNote) {
+    aiBox.insertBefore(thread, aiNote);
     aiBox.insertBefore(wrap, aiNote);
   } else {
+    aiBox.appendChild(thread);
     aiBox.appendChild(wrap);
   }
 
-  // Track new main searches to reset history cleanly
+  function resetForNewSearch(q) {
+    lastMainQuery = q;
+    chatHistory = [];
+    thread.textContent = "";
+    thread.classList.add("hidden");
+    statusText.textContent = "Memory ready (up to 3 Q&A turns)";
+  }
+
   if (mainForm && mainInput) {
     mainForm.addEventListener("submit", () => {
       const q = mainInput.value.trim();
-      if (q) {
-        lastMainQuery = q;
-        chatHistory = [];
-        statusText.textContent = "Memory ready (up to 3 Q&A turns)";
-      }
+      if (q) resetForNewSearch(q);
     });
   }
 
@@ -1140,17 +1224,11 @@ form.addEventListener("submit", (e) => {
     if (chip.closest(".qf-followup-wrap")) return;
     chip.addEventListener("click", () => {
       const q = (chip.dataset.query || chip.textContent || "").trim();
-      if (q) {
-        lastMainQuery = q;
-        chatHistory = [];
-        statusText.textContent = "Memory ready (up to 3 Q&A turns)";
-      }
+      if (q) resetForNewSearch(q);
     });
   });
 
-  // Capture the first main AI answer into chatHistory
   const histObserver = new MutationObserver(() => {
-    if (ignoreNextMutation) return;
     if (aiText.querySelector(".code-block-wrap")) return;
     const raw = (aiText.textContent || "").trim();
     if (
@@ -1169,7 +1247,6 @@ form.addEventListener("submit", (e) => {
   });
   histObserver.observe(aiText, { childList: true, characterData: true, subtree: true });
 
-  // Handle follow-up question submission
   fForm.addEventListener("submit", async (e) => {
     e.preventDefault();
     const q = fInput.value.trim();
@@ -1178,6 +1255,15 @@ form.addEventListener("submit", (e) => {
     fBtn.disabled = true;
     fInput.disabled = true;
     statusText.textContent = "Thinking with memory...";
+
+    // Append user bubble right away
+    thread.classList.remove("hidden");
+    const userBubble = document.createElement("div");
+    userBubble.className = "qf-msg qf-msg-user";
+    userBubble.textContent = q;
+    thread.appendChild(userBubble);
+    thread.scrollTop = thread.scrollHeight;
+    fInput.value = "";
 
     try {
       const res = await fetch("/api/ask", {
@@ -1188,23 +1274,26 @@ form.addEventListener("submit", (e) => {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.answer) {
+        const errBubble = document.createElement("div");
+        errBubble.className = "qf-msg qf-msg-ai";
+        errBubble.textContent = data.error || "Could not answer follow-up.";
+        thread.appendChild(errBubble);
         statusText.textContent = data.error || "Could not answer follow-up.";
         return;
       }
+
+      const aiBubble = document.createElement("div");
+      aiBubble.className = "qf-msg qf-msg-ai";
+      renderRichContent(aiBubble, data.answer);
+      thread.appendChild(aiBubble);
+      thread.scrollTop = thread.scrollHeight;
 
       chatHistory.push({ role: "user", text: q });
       chatHistory.push({ role: "model", text: String(data.answer).slice(0, 1200) });
       if (chatHistory.length > 6) chatHistory = chatHistory.slice(-6);
 
-      ignoreNextMutation = true;
-      aiText.textContent = data.answer;
-      setTimeout(() => {
-        ignoreNextMutation = false;
-      }, 50);
-
       const turns = Math.floor(chatHistory.length / 2);
       statusText.textContent = `Remembering ${turns} Q&A turn${turns === 1 ? "" : "s"}`;
-      fInput.value = "";
     } catch (_) {
       statusText.textContent = "Network error. Please try again.";
     } finally {

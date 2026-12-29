@@ -1946,3 +1946,246 @@ form.addEventListener("submit", (e) => {
     if (e.key === "Escape") closeAll();
   });
 })();
+
+
+// ===== QuickFind Step 2: Slide-Out Left History Drawer =====
+(function initHistoryDrawer() {
+  if (document.querySelector(".qf-menu-btn")) return;
+
+  const HISTORY_KEY = "qf-search-history";
+  const MAX_ITEMS = 40;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  function loadHistory() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveHistory(items) {
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, MAX_ITEMS)));
+    } catch {}
+  }
+
+  function recordSearch(query) {
+    const q = (query || "").trim();
+    if (!q) return;
+    const items = loadHistory().filter((item) => item.q.toLowerCase() !== q.toLowerCase());
+    items.unshift({ q, ts: Date.now() });
+    saveHistory(items);
+    renderHistory(filterInput.value);
+  }
+
+  // Top-left menu button (crisp SVG hamburger icon)
+  const menuBtn = document.createElement("button");
+  menuBtn.type = "button";
+  menuBtn.className = "qf-menu-btn";
+  menuBtn.title = "Search history & menu";
+  menuBtn.setAttribute("aria-label", "Open menu");
+  const svg = document.createElementNS(SVG_NS, "svg");
+  svg.setAttribute("width", "20");
+  svg.setAttribute("height", "20");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("fill", "none");
+  svg.setAttribute("stroke", "currentColor");
+  svg.setAttribute("stroke-width", "2.2");
+  svg.setAttribute("stroke-linecap", "round");
+  ["M4 6h16", "M4 12h16", "M4 18h16"].forEach((d) => {
+    const p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", d);
+    svg.appendChild(p);
+  });
+  menuBtn.appendChild(svg);
+  document.body.appendChild(menuBtn);
+
+  // Backdrop
+  const backdrop = document.createElement("div");
+  backdrop.className = "qf-drawer-backdrop";
+  document.body.appendChild(backdrop);
+
+  // Drawer panel
+  const drawer = document.createElement("aside");
+  drawer.className = "qf-drawer";
+  drawer.setAttribute("aria-label", "QuickFind Menu");
+
+  const header = document.createElement("div");
+  header.className = "qf-drawer-header";
+  const brand = document.createElement("span");
+  brand.textContent = "QuickFind";
+  const closeBtn = document.createElement("button");
+  closeBtn.type = "button";
+  closeBtn.className = "qf-drawer-close";
+  closeBtn.setAttribute("aria-label", "Close menu");
+  closeBtn.textContent = "×";
+  header.appendChild(brand);
+  header.appendChild(closeBtn);
+  drawer.appendChild(header);
+
+  // Filter input
+  const filterInput = document.createElement("input");
+  filterInput.type = "text";
+  filterInput.className = "qf-drawer-search";
+  filterInput.placeholder = "Search history...";
+  drawer.appendChild(filterInput);
+
+  // Quick actions
+  const actions = document.createElement("div");
+  actions.className = "qf-drawer-actions";
+
+  const homeBtn = document.createElement("button");
+  homeBtn.type = "button";
+  homeBtn.className = "qf-drawer-action-btn";
+  homeBtn.textContent = "⌂  QuickFind Home";
+
+  const newThreadBtn = document.createElement("button");
+  newThreadBtn.type = "button";
+  newThreadBtn.className = "qf-drawer-action-btn";
+  newThreadBtn.textContent = "✎  New thread";
+
+  actions.appendChild(homeBtn);
+  actions.appendChild(newThreadBtn);
+  drawer.appendChild(actions);
+
+  const label = document.createElement("div");
+  label.className = "qf-drawer-label";
+  label.textContent = "Recent Searches";
+  drawer.appendChild(label);
+
+  const historyList = document.createElement("div");
+  historyList.className = "qf-history-list";
+  drawer.appendChild(historyList);
+
+  // Footer cleanup buttons
+  const footer = document.createElement("div");
+  footer.className = "qf-drawer-footer";
+
+  const del30Btn = document.createElement("button");
+  del30Btn.type = "button";
+  del30Btn.className = "qf-drawer-danger-btn";
+  del30Btn.textContent = "Delete last 30 min";
+
+  const clearAllBtn = document.createElement("button");
+  clearAllBtn.type = "button";
+  clearAllBtn.className = "qf-drawer-danger-btn";
+  clearAllBtn.textContent = "Clear all";
+
+  footer.appendChild(del30Btn);
+  footer.appendChild(clearAllBtn);
+  drawer.appendChild(footer);
+
+  document.body.appendChild(drawer);
+
+  function getSearchInput() {
+    return (
+      document.getElementById("search-input") ||
+      document.querySelector('input[type="search"], form input[type="text"]')
+    );
+  }
+
+  function runSearchQuery(q) {
+    const input = getSearchInput();
+    if (!input) return;
+    input.value = q;
+    closeDrawer();
+    const form = input.closest("form");
+    if (form && typeof form.requestSubmit === "function") {
+      form.requestSubmit();
+    } else if (form) {
+      form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+    } else {
+      input.focus();
+    }
+  }
+
+  function renderHistory(filterText = "") {
+    historyList.textContent = "";
+    const term = (filterText || "").trim().toLowerCase();
+    const items = loadHistory().filter((item) =>
+      term ? item.q.toLowerCase().includes(term) : true
+    );
+
+    if (!items.length) {
+      const empty = document.createElement("div");
+      empty.className = "qf-history-empty";
+      empty.textContent = term ? "No matching searches." : "Your recent searches will appear here.";
+      historyList.appendChild(empty);
+      return;
+    }
+
+    items.forEach((item) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qf-history-item";
+      btn.textContent = item.q;
+      btn.title = item.q;
+      btn.addEventListener("click", () => runSearchQuery(item.q));
+      historyList.appendChild(btn);
+    });
+  }
+
+  function openDrawer() {
+    renderHistory(filterInput.value);
+    drawer.classList.add("open");
+    backdrop.classList.add("open");
+  }
+
+  function closeDrawer() {
+    drawer.classList.remove("open");
+    backdrop.classList.remove("open");
+  }
+
+  menuBtn.addEventListener("click", openDrawer);
+  closeBtn.addEventListener("click", closeDrawer);
+  backdrop.addEventListener("click", closeDrawer);
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeDrawer();
+  });
+
+  filterInput.addEventListener("input", () => renderHistory(filterInput.value));
+
+  homeBtn.addEventListener("click", () => {
+    closeDrawer();
+    window.location.href = "/";
+  });
+
+  newThreadBtn.addEventListener("click", () => {
+    closeDrawer();
+    const clearChatBtn = document.querySelector(".qf-clear-chat, #clear-chat-btn");
+    if (clearChatBtn) clearChatBtn.click();
+    const input = getSearchInput();
+    if (input) {
+      input.value = "";
+      input.focus();
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  });
+
+  del30Btn.addEventListener("click", () => {
+    const cutoff = Date.now() - 30 * 60 * 1000;
+    saveHistory(loadHistory().filter((item) => (item.ts || 0) < cutoff));
+    renderHistory(filterInput.value);
+  });
+
+  clearAllBtn.addEventListener("click", () => {
+    saveHistory([]);
+    renderHistory("");
+  });
+
+  // Automatically save every search submitted on QuickFind
+  document.addEventListener(
+    "submit",
+    () => {
+      const input = getSearchInput();
+      if (input && input.value.trim()) {
+        recordSearch(input.value.trim());
+      }
+    },
+    true
+  );
+
+  renderHistory("");
+})();

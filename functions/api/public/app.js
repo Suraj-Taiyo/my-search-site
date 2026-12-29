@@ -2828,3 +2828,178 @@ form.addEventListener("submit", (e) => {
     }
   });
 })();
+
+
+// ===== QuickFind Fix: Pretty Markdown Formatting + Vision Context for Follow-Ups =====
+(function initPrettyAiAndVisionContext() {
+  if (window.__qfPrettyAiInstalled) return;
+  window.__qfPrettyAiInstalled = true;
+
+  // Track the latest uploaded image/file answer so follow-ups know what "this" is
+  let lastVisionAnswer = "";
+
+  // Intercept /api/vision responses to save context, and /api/ask to include it
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async (input, init) => {
+    const urlStr = typeof input === "string" ? input : input?.url || "";
+
+    // Attach recent uploaded-file context to follow-up /api/ask POST requests
+    if (urlStr.includes("/api/ask") && init && init.method === "POST" && lastVisionAnswer) {
+      try {
+        const body = JSON.parse(init.body || "{}");
+        const hasHistory = Array.isArray(body.history) && body.history.length > 0;
+        if (hasHistory || /this|that|above|image|photo|code|file|it\b/i.test(body.query || "")) {
+          body.history = [
+            { role: "user", text: "I just uploaded an image or file for analysis." },
+            { role: "model", text: lastVisionAnswer.slice(0, 1800) },
+            ...(Array.isArray(body.history) ? body.history : []),
+          ].slice(-6);
+          init = { ...init, body: JSON.stringify(body) };
+        }
+      } catch {}
+    }
+
+    const res = await origFetch(input, init);
+
+    if (urlStr.includes("/api/vision")) {
+      res.clone().json().then((d) => {
+        if (d && d.answer) lastVisionAnswer = d.answer;
+      }).catch(() => {});
+    }
+
+    return res;
+  };
+
+  // Clear saved vision context when starting a new main search
+  const searchForm = document.getElementById("search-form");
+  if (searchForm) {
+    searchForm.addEventListener("submit", () => {
+      lastVisionAnswer = "";
+    });
+  }
+
+  // XSS-safe inline Markdown parser (bold, italic, inline code)
+  function appendFormattedInline(parent, text) {
+    const regex = /(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g;
+    let lastIndex = 0;
+    let match;
+    while ((match = regex.exec(text)) !== null) {
+      if (match.index > lastIndex) {
+        parent.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+      }
+      const token = match[0];
+      if (token.startsWith("**") && token.endsWith("**")) {
+        const strong = document.createElement("strong");
+        strong.textContent = token.slice(2, -2);
+        parent.appendChild(strong);
+      } else if (token.startsWith("`") && token.endsWith("`")) {
+        const code = document.createElement("code");
+        code.textContent = token.slice(1, -1);
+        code.style.cssText =
+          "padding:1px 5px;border-radius:5px;background:rgba(128,128,128,0.22);font-family:monospace;font-size:0.92em;";
+        parent.appendChild(code);
+      } else if (token.startsWith("*") && token.endsWith("*")) {
+        const em = document.createElement("em");
+        em.textContent = token.slice(1, -1);
+        parent.appendChild(em);
+      }
+      lastIndex = regex.lastIndex;
+    }
+    if (lastIndex < text.length) {
+      parent.appendChild(document.createTextNode(text.slice(lastIndex)));
+    }
+  }
+
+  function formatElement(el) {
+    if (!el || el.dataset.qfFormatted === "1") return;
+    // Skip elements that already contain code-block wrappers
+    if (el.querySelector(".code-block-wrap, pre")) return;
+    const raw = (el.textContent || "").trim();
+    if (!raw || raw.startsWith("Analyzing ") || raw.startsWith("Thinking")) return;
+    if (!/(^|\n)#{1,4}\s|\*\*|`|\n-\s|\n\*\s|\n\d+\.\s|---/.test(raw)) return;
+
+    el.dataset.qfFormatted = "1";
+    el.textContent = "";
+
+    const lines = raw.split(/\r?\n/);
+    let listEl = null;
+    let listType = null;
+
+    function flushList() {
+      if (listEl) {
+        el.appendChild(listEl);
+        listEl = null;
+        listType = null;
+      }
+    }
+
+    lines.forEach((rawLine) => {
+      const line = rawLine.trim();
+      if (!line) {
+        flushList();
+        return;
+      }
+      if (/^---+$/.test(line)) {
+        flushList();
+        const hr = document.createElement("hr");
+        hr.style.cssText = "border:none;border-top:1px solid rgba(128,128,128,0.3);margin:10px 0;";
+        el.appendChild(hr);
+        return;
+      }
+      const hMatch = line.match(/^(#{1,4})\s+(.*)$/);
+      if (hMatch) {
+        flushList();
+        const h = document.createElement("div");
+        h.style.cssText = "font-weight:700;font-size:1.06em;margin:10px 0 4px;";
+        appendFormattedInline(h, hMatch[2].replace(/\*\*/g, ""));
+        el.appendChild(h);
+        return;
+      }
+      const ulMatch = line.match(/^[-*]\s+(.*)$/);
+      if (ulMatch) {
+        if (listType !== "ul") {
+          flushList();
+          listEl = document.createElement("ul");
+          listEl.style.cssText = "margin:4px 0 8px 18px;padding:0;line-height:1.55;";
+          listType = "ul";
+        }
+        const li = document.createElement("li");
+        li.style.marginBottom = "3px";
+        appendFormattedInline(li, ulMatch[1]);
+        listEl.appendChild(li);
+        return;
+      }
+      const olMatch = line.match(/^\d+\.\s+(.*)$/);
+      if (olMatch) {
+        if (listType !== "ol") {
+          flushList();
+          listEl = document.createElement("ol");
+          listEl.style.cssText = "margin:4px 0 8px 18px;padding:0;line-height:1.55;";
+          listType = "ol";
+        }
+        const li = document.createElement("li");
+        li.style.marginBottom = "3px";
+        appendFormattedInline(li, olMatch[1]);
+        listEl.appendChild(li);
+        return;
+      }
+      flushList();
+      const p = document.createElement("p");
+      p.style.cssText = "margin:4px 0;line-height:1.58;";
+      appendFormattedInline(p, line);
+      el.appendChild(p);
+    });
+    flushList();
+  }
+
+  // Watch #ai-text and follow-up AI bubbles automatically
+  const aiBox = document.getElementById("ai-box");
+  if (aiBox) {
+    const obs = new MutationObserver(() => {
+      const aiText = document.getElementById("ai-text");
+      if (aiText && aiText.dataset.qfFormatted !== "1") formatElement(aiText);
+      document.querySelectorAll(".qf-msg-ai").forEach((bubble) => formatElement(bubble));
+    });
+    obs.observe(aiBox, { childList: true, subtree: true, characterData: true });
+  }
+})();

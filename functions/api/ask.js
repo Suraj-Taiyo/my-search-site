@@ -154,7 +154,7 @@ async function handleAsk(request, env, query, rawHistory) {
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
           contents,
-          generationConfig: { temperature: 0.3, maxOutputTokens: 1200 },
+          generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
         }),
       }
     );

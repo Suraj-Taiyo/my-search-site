@@ -1649,3 +1649,139 @@ body.qf-theme-forest .logo-wrap {
   box-shadow: none !important;
   border-color: transparent !important;
 }
+
+/* ===== QuickFind Complete Theme Fix (Exact index.html Classes) ===== */
+.top-bar {
+  padding-right: 108px !important;
+  box-sizing: border-box !important;
+}
+
+/* Shared Dark/Color Theme Card & Search Bar Rules */
+body.qf-dark .search-bar,
+body.qf-theme-ocean .search-bar,
+body.qf-theme-sunset .search-bar,
+body.qf-theme-forest .search-bar {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.28) !important;
+}
+
+body.qf-dark .search-bar input,
+body.qf-theme-ocean .search-bar input,
+body.qf-theme-sunset .search-bar input,
+body.qf-theme-forest .search-bar input {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border: none !important;
+}
+
+body.qf-dark .search-bar input::placeholder,
+body.qf-theme-ocean .search-bar input::placeholder,
+body.qf-theme-sunset .search-bar input::placeholder,
+body.qf-theme-forest .search-bar input::placeholder {
+  color: rgba(241, 245, 249, 0.65) !important;
+}
+
+/* Fix ALL white patches inside #results, .ai-box, .auth-bar, and Account modal */
+body.qf-dark .results > *,
+body.qf-dark .ai-box,
+body.qf-dark .modal-card,
+body.qf-dark .user-chip,
+body.qf-dark .auth-btn,
+body.qf-dark .text-input,
+body.qf-dark select.text-input,
+body.qf-dark .secondary-btn {
+  background: #2b2d31 !important;
+  border: 1px solid #3f4348 !important;
+  color: #f1f3f4 !important;
+}
+
+body.qf-theme-ocean .results > *,
+body.qf-theme-ocean .ai-box,
+body.qf-theme-ocean .modal-card,
+body.qf-theme-ocean .user-chip,
+body.qf-theme-ocean .auth-btn,
+body.qf-theme-ocean .text-input,
+body.qf-theme-ocean select.text-input,
+body.qf-theme-ocean .secondary-btn {
+  background: rgba(16, 42, 67, 0.92) !important;
+  border: 1px solid rgba(100, 181, 246, 0.28) !important;
+  color: #e6f1ff !important;
+}
+
+body.qf-theme-sunset .results > *,
+body.qf-theme-sunset .ai-box,
+body.qf-theme-sunset .modal-card,
+body.qf-theme-sunset .user-chip,
+body.qf-theme-sunset .auth-btn,
+body.qf-theme-sunset .text-input,
+body.qf-theme-sunset select.text-input,
+body.qf-theme-sunset .secondary-btn {
+  background: rgba(52, 23, 61, 0.92) !important;
+  border: 1px solid rgba(251, 146, 60, 0.3) !important;
+  color: #fdf2f8 !important;
+}
+
+body.qf-theme-forest .results > *,
+body.qf-theme-forest .ai-box,
+body.qf-theme-forest .modal-card,
+body.qf-theme-forest .user-chip,
+body.qf-theme-forest .auth-btn,
+body.qf-theme-forest .text-input,
+body.qf-theme-forest select.text-input,
+body.qf-theme-forest .secondary-btn {
+  background: rgba(18, 51, 42, 0.92) !important;
+  border: 1px solid rgba(94, 234, 212, 0.28) !important;
+  color: #e6fffa !important;
+}
+
+/* Fix inner text, status, headings, modal labels, and logo readability */
+body.qf-dark .status,
+body.qf-dark .modal-card *,
+body.qf-dark .logo,
+body.qf-theme-ocean .status,
+body.qf-theme-ocean .modal-card *,
+body.qf-theme-ocean .logo,
+body.qf-theme-sunset .status,
+body.qf-theme-sunset .modal-card *,
+body.qf-theme-sunset .logo,
+body.qf-theme-forest .status,
+body.qf-theme-forest .modal-card *,
+body.qf-theme-forest .logo {
+  color: #f8fafc !important;
+}
+
+/* Keep the colored "Find" accent inside QuickFind logo bright */
+body.qf-dark .logo span { color: #8ab4f8 !important; }
+body.qf-theme-ocean .logo span { color: #38bdf8 !important; }
+body.qf-theme-sunset .logo span { color: #fb923c !important; }
+body.qf-theme-forest .logo span { color: #2dd4bf !important; }
+
+/* Remove any white background on outer layout containers */
+body.qf-dark .top-bar,
+body.qf-dark .container,
+body.qf-dark .results,
+body.qf-theme-ocean .top-bar,
+body.qf-theme-ocean .container,
+body.qf-theme-ocean .results,
+body.qf-theme-sunset .top-bar,
+body.qf-theme-sunset .container,
+body.qf-theme-sunset .results,
+body.qf-theme-forest .top-bar,
+body.qf-theme-forest .container,
+body.qf-theme-forest .results {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Ensure every nested card text/URL/snippet inside results is crisp */
+body.qf-dark .results > * *,
+body.qf-theme-ocean .results > * *,
+body.qf-theme-sunset .results > * *,
+body.qf-theme-forest .results > * * {
+  background-color: transparent !important;
+}
+body.qf-dark .results > * a { color: #8ab4f8 !important; }
+body.qf-theme-ocean .results > * a { color: #7cc4fa !important; }
+body.qf-theme-sunset .results > * a { color: #fdba74 !important; }
+body.qf-theme-forest .results > * a { color: #5eead4 !important; }

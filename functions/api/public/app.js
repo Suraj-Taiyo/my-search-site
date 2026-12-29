@@ -804,3 +804,110 @@ form.addEventListener("submit", (e) => {
   const initialQuery = new URLSearchParams(window.location.search).get("q");
   if (initialQuery) updateWeatherCard(initialQuery);
 })();
+
+// --- Structured AI Code Blocks + Copy Button ---
+(function initAiCodeBlocks() {
+  const aiText = document.getElementById("ai-text");
+  if (!aiText) return;
+
+  function copyToClipboard(text, btn) {
+    const done = () => {
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = "Copy";
+      }, 1800);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand("copy");
+          done();
+        } catch (_) {}
+        document.body.removeChild(ta);
+      });
+    }
+  }
+
+  function formatAiText() {
+    if (aiText.querySelector(".code-block-wrap")) return;
+    const raw = aiText.textContent || "";
+    if (!raw.includes("```")) return;
+
+    const regex = /```([a-zA-Z0-9_+#.-]*)\r?\n([\s\S]*?)```/g;
+    const frag = document.createDocumentFragment();
+    let lastIndex = 0;
+    let found = false;
+    let match;
+
+    while ((match = regex.exec(raw)) !== null) {
+      found = true;
+      if (match.index > lastIndex) {
+        const before = raw.slice(lastIndex, match.index).trim();
+        if (before) {
+          const p = document.createElement("p");
+          p.textContent = before;
+          frag.appendChild(p);
+        }
+      }
+
+      const lang = match[1] || "code";
+      const code = match[2].replace(/\r\n/g, "\n").replace(/\n$/, "");
+
+      const wrap = document.createElement("div");
+      wrap.className = "code-block-wrap";
+
+      const header = document.createElement("div");
+      header.className = "code-block-header";
+
+      const langEl = document.createElement("span");
+      langEl.className = "code-lang";
+      langEl.textContent = lang;
+
+      const copyBtn = document.createElement("button");
+      copyBtn.type = "button";
+      copyBtn.className = "copy-code-btn";
+      copyBtn.textContent = "Copy";
+      copyBtn.addEventListener("click", () => copyToClipboard(code, copyBtn));
+
+      header.appendChild(langEl);
+      header.appendChild(copyBtn);
+
+      const pre = document.createElement("pre");
+      const codeEl = document.createElement("code");
+      codeEl.textContent = code;
+      pre.appendChild(codeEl);
+
+      wrap.appendChild(header);
+      wrap.appendChild(pre);
+      frag.appendChild(wrap);
+
+      lastIndex = regex.lastIndex;
+    }
+
+    if (!found) return;
+
+    if (lastIndex < raw.length) {
+      const after = raw.slice(lastIndex).trim();
+      if (after) {
+        const p = document.createElement("p");
+        p.textContent = after;
+        frag.appendChild(p);
+      }
+    }
+
+    observer.disconnect();
+    aiText.textContent = "";
+    aiText.appendChild(frag);
+    observer.observe(aiText, { childList: true, characterData: true, subtree: true });
+  }
+
+  const observer = new MutationObserver(formatAiText);
+  observer.observe(aiText, { childList: true, characterData: true, subtree: true });
+  formatAiText();
+})();

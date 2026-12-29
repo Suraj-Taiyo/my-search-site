@@ -1587,3 +1587,65 @@ body.qf-theme-forest .qf-img-card {
   background: rgba(255, 255, 255, 0.06) !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
+/* ===== QuickFind Fix: Full Edge-to-Edge Theme Backgrounds (No White Sides) ===== */
+html:has(body.qf-dark),
+body.qf-dark {
+  background: #202124 !important;
+  min-height: 100vh !important;
+}
+
+html:has(body.qf-theme-ocean),
+body.qf-theme-ocean {
+  background: linear-gradient(160deg, #0b192c 0%, #102a43 50%, #1e3a5f 100%) fixed !important;
+  min-height: 100vh !important;
+}
+
+html:has(body.qf-theme-sunset),
+body.qf-theme-sunset {
+  background: linear-gradient(160deg, #1f102e 0%, #3b1d4a 55%, #5b2333 100%) fixed !important;
+  min-height: 100vh !important;
+}
+
+html:has(body.qf-theme-forest),
+body.qf-theme-forest {
+  background: linear-gradient(160deg, #0b1f1a 0%, #12332a 55%, #19473a 100%) fixed !important;
+  min-height: 100vh !important;
+}
+
+/* Remove white boxes around the main wrapper/logo area */
+body.qf-dark main,
+body.qf-dark .container,
+body.qf-dark .wrapper,
+body.qf-dark .page,
+body.qf-dark header,
+body.qf-dark .hero,
+body.qf-dark .search-container,
+body.qf-dark .logo-wrap,
+body.qf-theme-ocean main,
+body.qf-theme-ocean .container,
+body.qf-theme-ocean .wrapper,
+body.qf-theme-ocean .page,
+body.qf-theme-ocean header,
+body.qf-theme-ocean .hero,
+body.qf-theme-ocean .search-container,
+body.qf-theme-ocean .logo-wrap,
+body.qf-theme-sunset main,
+body.qf-theme-sunset .container,
+body.qf-theme-sunset .wrapper,
+body.qf-theme-sunset .page,
+body.qf-theme-sunset header,
+body.qf-theme-sunset .hero,
+body.qf-theme-sunset .search-container,
+body.qf-theme-sunset .logo-wrap,
+body.qf-theme-forest main,
+body.qf-theme-forest .container,
+body.qf-theme-forest .wrapper,
+body.qf-theme-forest .page,
+body.qf-theme-forest header,
+body.qf-theme-forest .hero,
+body.qf-theme-forest .search-container,
+body.qf-theme-forest .logo-wrap {
+  background: transparent !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}

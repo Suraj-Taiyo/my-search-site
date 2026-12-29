@@ -1842,3 +1842,39 @@ body.qf-theme-forest .qf-cam-btn {
   padding-right: 162px !important;
   box-sizing: border-box !important;
 }
+
+/* ===== QuickFind Mobile Top Bar Fix (Zero Overlap, Google-Style Avatar Chip) ===== */
+@media (max-width: 640px) {
+  .top-bar {
+    padding-right: 146px !important;
+    padding-left: 98px !important;
+  }
+
+  .user-name {
+    display: none !important;
+  }
+
+  .user-chip {
+    padding: 2px !important;
+    width: 38px !important;
+    height: 38px !important;
+    border-radius: 999px !important;
+    justify-content: center !important;
+  }
+
+  .user-avatar {
+    width: 32px !important;
+    height: 32px !important;
+    margin: 0 !important;
+  }
+
+  .qf-icon-btn,
+  .qf-menu-btn {
+    width: 36px !important;
+    height: 36px !important;
+  }
+
+  .qf-home-btn {
+    left: 54px !important;
+  }
+}

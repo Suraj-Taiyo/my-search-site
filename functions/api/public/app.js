@@ -2243,3 +2243,143 @@ form.addEventListener("submit", (e) => {
   wrap.appendChild(badge);
   logo.insertAdjacentElement("afterend", wrap);
 })();
+
+
+// ===== QuickFind Step 4: Language Switcher + Trending Searches =====
+(function initLanguageAndTrending() {
+  if (document.querySelector(".qf-lang-row")) return;
+
+  const LANG_KEY = "qf-lang";
+  const LANGS = [
+    { code: "en", label: "English", placeholder: "Search pages (try: cloudflare, sql, web)...", btn: "Search", trending: "Trending searches", offered: "QuickFind offered in:" },
+    { code: "hi", label: "हिन्दी", placeholder: "कुछ भी खोजें (जैसे: AI, भारत, कोडिंग)...", btn: "खोजें", trending: "ट्रेंडिंग खोजें", offered: "QuickFind उपलब्ध है:" },
+    { code: "bn", label: "বাংলা", placeholder: "যেকোনো কিছু খুঁজুন (যেমন: AI, ভারত, কোডিং)...", btn: "খুঁজুন", trending: "ট্রেন্ডিং সার্চ", offered: "QuickFind উপলব্ধ:" },
+    { code: "te", label: "తెలుగు", placeholder: "ఏదైనా వెతకండి (ఉదా: AI, భారత్, కోడింగ్)...", btn: "వెతకండి", trending: "ట్రెండింగ్ సెర్చ్‌లు", offered: "QuickFind భాషలు:" },
+    { code: "mr", label: "मराठी", placeholder: "काहीही शोधा (उदा: AI, भारत, कोडिंग)...", btn: "शोधा", trending: "ट्रेंडिंग शोध", offered: "QuickFind उपलब्ध:" },
+    { code: "ta", label: "தமிழ்", placeholder: "எதையும் தேடுங்கள் (எ.கா: AI, இந்தியா)...", btn: "தேடு", trending: "பிரபல தேடல்கள்", offered: "QuickFind மொழிகள்:" },
+    { code: "gu", label: "ગુજરાતી", placeholder: "કંઈપણ શોધો (દા.ત. AI, ભારત, કોડિંગ)...", btn: "શોધો", trending: "ટ્રેન્ડિંગ શોધ", offered: "QuickFind ભાષાઓ:" },
+  ];
+
+  const TRENDING = [
+    "ISRO upcoming missions",
+    "Best free AI tools",
+    "Cloudflare Workers tutorial",
+    "Latest tech news India",
+    "Python roadmap for beginners",
+    "Healthy quick breakfast ideas",
+  ];
+
+  const chipRow = document.querySelector(".chip-row");
+  if (!chipRow) return;
+
+  // Language switcher row
+  const langRow = document.createElement("div");
+  langRow.className = "qf-lang-row";
+  langRow.style.cssText =
+    "text-align:center;font-size:12.5px;margin:14px auto 8px;opacity:0.9;line-height:1.8;";
+
+  const offeredSpan = document.createElement("span");
+  offeredSpan.style.marginRight = "6px";
+  langRow.appendChild(offeredSpan);
+
+  const langButtons = {};
+
+  function applyLang(code) {
+    const lang = LANGS.find((l) => l.code === code) || LANGS[0];
+    document.documentElement.lang = lang.code;
+    offeredSpan.textContent = lang.offered;
+    trendTitle.textContent = lang.trending;
+
+    const input = document.getElementById("search-input");
+    if (input) input.placeholder = lang.placeholder;
+
+    const submitBtn = document.querySelector('#search-form button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = lang.btn;
+
+    Object.entries(langButtons).forEach(([k, btn]) => {
+      btn.style.fontWeight = k === lang.code ? "700" : "400";
+      btn.style.textDecoration = k === lang.code ? "underline" : "none";
+    });
+  }
+
+  LANGS.forEach((lang, idx) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.textContent = lang.label;
+    btn.style.cssText =
+      "background:none;border:none;color:inherit;cursor:pointer;font-size:12.5px;padding:0 4px;opacity:0.92;";
+    btn.addEventListener("click", () => {
+      applyLang(lang.code);
+      try {
+        localStorage.setItem(LANG_KEY, lang.code);
+      } catch {}
+    });
+    langButtons[lang.code] = btn;
+    langRow.appendChild(btn);
+    if (idx < LANGS.length - 1) {
+      const dot = document.createElement("span");
+      dot.textContent = "·";
+      dot.style.opacity = "0.45";
+      langRow.appendChild(dot);
+    }
+  });
+
+  // Trending searches box (matches screenshot 6)
+  const trendBox = document.createElement("section");
+  trendBox.className = "qf-trending-box";
+  trendBox.style.cssText =
+    "max-width:560px;margin:18px auto 10px;padding:12px 16px;border-radius:16px;border:1px solid rgba(128,128,128,0.22);background:rgba(128,128,128,0.06);";
+
+  const trendTitle = document.createElement("div");
+  trendTitle.style.cssText =
+    "font-size:15px;font-weight:700;margin-bottom:8px;opacity:0.95;";
+  trendBox.appendChild(trendTitle);
+
+  TRENDING.forEach((topic) => {
+    const row = document.createElement("button");
+    row.type = "button";
+    row.style.cssText =
+      "width:100%;display:flex;align-items:center;gap:12px;padding:10px 6px;border:none;border-top:1px solid rgba(128,128,128,0.16);background:transparent;color:inherit;font-size:14px;text-align:left;cursor:pointer;";
+
+    const arrow = document.createElement("span");
+    arrow.textContent = "↗";
+    arrow.style.cssText = "opacity:0.65;font-size:15px;flex-shrink:0;";
+
+    const text = document.createElement("span");
+    text.textContent = topic;
+
+    row.appendChild(arrow);
+    row.appendChild(text);
+    row.addEventListener("click", () => {
+      const input = document.getElementById("search-input");
+      const form = document.getElementById("search-form");
+      if (!input || !form) return;
+      input.value = topic;
+      if (typeof form.requestSubmit === "function") {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+      }
+    });
+    trendBox.appendChild(row);
+  });
+
+  chipRow.insertAdjacentElement("afterend", langRow);
+  langRow.insertAdjacentElement("afterend", trendBox);
+
+  // Load saved language
+  let savedLang = "en";
+  try {
+    savedLang = localStorage.getItem(LANG_KEY) || "en";
+  } catch {}
+  applyLang(savedLang);
+
+  // Hide Trending box automatically once search results appear
+  const resultsEl = document.getElementById("results");
+  if (resultsEl) {
+    const obs = new MutationObserver(() => {
+      trendBox.style.display = resultsEl.children.length > 0 ? "none" : "block";
+    });
+    obs.observe(resultsEl, { childList: true });
+  }
+})();

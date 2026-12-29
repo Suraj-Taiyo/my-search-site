@@ -3641,7 +3641,8 @@ ${slideHtml}
     b.addEventListener("click", onClick);
     return b;
   }
-
+const bar = document.querySelector(".qf-export-bar");
+if (bar) {
   bar.appendChild(
     makeBtn("Excel (.xls)", () => {
       const d = collectData();
@@ -3744,7 +3745,7 @@ ${slideHtml}
   panel.appendChild(topicInput);
   panel.appendChild(fmtSelect);
   panel.appendChild(goBtn);
-  bar.insertAdjacentElement("afterend", panel);
+  bar.insertAdjacentElement("afterend", panel);}
 // ===== QuickFind Step 9: Compact Gemini-Style "+" Menu & Sparkle Search Icon =====
 (function initCompactSearchBar() {
   const form = document.getElementById("search-form");

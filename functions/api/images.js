@@ -11,7 +11,6 @@ export async function onRequestGet(context) {
     "Accept": "application/json",
   };
 
-  // Search Wikimedia Commons image files directly (namespace 6 = File:)
   const commonsUrl =
     "https://commons.wikimedia.org/w/api.php?" +
     new URLSearchParams({
@@ -20,7 +19,7 @@ export async function onRequestGet(context) {
       origin: "*",
       generator: "search",
       gsrnamespace: "6",
-      gsrlimit: "16",
+      gsrlimit: "20",
       gsrsearch: `${q} filetype:bitmap`,
       prop: "imageinfo",
       iiprop: "url|mime",
@@ -34,13 +33,10 @@ export async function onRequestGet(context) {
     const data = await res.json();
     const pages = Object.values(data?.query?.pages || {});
 
-    // Keep words of 3+ chars to check relevance against file titles
-    const terms = q
-      .toLowerCase()
-      .split(/\s+/)
-      .filter((w) => w.length >= 3);
+    const lowerQ = q.toLowerCase();
+    const terms = lowerQ.split(/\s+/).filter((w) => w.length >= 3);
 
-    const images = pages
+    const scored = pages
       .map((p) => {
         const info = p.imageinfo?.[0];
         if (!info || !info.url) return null;
@@ -52,21 +48,32 @@ export async function onRequestGet(context) {
           .replace(/_/g, " ")
           .trim();
 
+        const lowerTitle = cleanTitle.toLowerCase();
+        const matchCount = terms.filter((t) => lowerTitle.includes(t)).length;
+        const phraseBonus = terms.length > 1 && lowerTitle.includes(lowerQ) ? 5 : 0;
+
         return {
           title: cleanTitle,
           thumb: info.thumburl || info.url,
           url: info.url,
-          pageUrl: info.descriptionurl || `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title)}`,
+          pageUrl:
+            info.descriptionurl ||
+            `https://commons.wikimedia.org/wiki/${encodeURIComponent(p.title)}`,
+          matchCount,
+          score: matchCount + phraseBonus,
         };
       })
-      .filter(Boolean)
-      .filter((img) => {
-        if (!terms.length) return true;
-        const lower = img.title.toLowerCase();
-        // Require at least one search word to appear in the image title
-        return terms.some((t) => lower.includes(t));
-      })
-      .slice(0, 12);
+      .filter((img) => img && (terms.length === 0 || img.matchCount > 0))
+      .sort((a, b) => b.score - a.score);
+
+    // If any image matches ALL search words, show only those; otherwise show best partial matches
+    const allMatch = terms.length > 1
+      ? scored.filter((img) => img.matchCount === terms.length)
+      : [];
+
+    const images = (allMatch.length > 0 ? allMatch : scored)
+      .slice(0, 12)
+      .map(({ title, thumb, url, pageUrl }) => ({ title, thumb, url, pageUrl }));
 
     return json({ images });
   } catch {

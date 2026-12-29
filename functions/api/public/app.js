@@ -3068,3 +3068,63 @@ form.addEventListener("submit", (e) => {
     resetObs.observe(aiText, { childList: true, characterData: true, subtree: true });
   }
 })();
+
+
+// ===== QuickFind Step 7: Clickable Logo + Top-Left Home Button =====
+(function initHomeNavigation() {
+  function goHome() {
+    window.location.href = "/";
+  }
+
+  // 1. Make the big QuickFind logo clickable
+  const logo = document.querySelector(".logo");
+  if (logo && logo.dataset.qfHomeLink !== "1") {
+    logo.dataset.qfHomeLink = "1";
+    logo.style.cursor = "pointer";
+    logo.title = "Go to QuickFind Home";
+    logo.setAttribute("role", "link");
+    logo.setAttribute("tabindex", "0");
+    logo.addEventListener("click", goHome);
+    logo.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        goHome();
+      }
+    });
+  }
+
+  // 2. Add a crisp Home button right beside the top-left ☰ menu button
+  if (!document.querySelector(".qf-home-btn")) {
+    const homeBtn = document.createElement("button");
+    homeBtn.type = "button";
+    homeBtn.className = "qf-menu-btn qf-home-btn";
+    homeBtn.style.left = "62px";
+    homeBtn.title = "QuickFind Home";
+    homeBtn.setAttribute("aria-label", "Go to QuickFind Home");
+
+    const SVG_NS = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(SVG_NS, "svg");
+    svg.setAttribute("width", "19");
+    svg.setAttribute("height", "19");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.1");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+
+    const roof = document.createElementNS(SVG_NS, "path");
+    roof.setAttribute("d", "M3 10.5L12 3l9 7.5");
+    const body = document.createElementNS(SVG_NS, "path");
+    body.setAttribute("d", "M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5");
+    const door = document.createElementNS(SVG_NS, "path");
+    door.setAttribute("d", "M9.5 21v-6h5v6");
+
+    svg.appendChild(roof);
+    svg.appendChild(body);
+    svg.appendChild(door);
+    homeBtn.appendChild(svg);
+    homeBtn.addEventListener("click", goHome);
+    document.body.appendChild(homeBtn);
+  }
+})();

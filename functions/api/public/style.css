@@ -685,3 +685,32 @@ body {
   line-height: 1.5;
   text-align: left;
 }
+
+/* Voice Search Mic Button */
+.voice-btn {
+  border: none;
+  background: transparent;
+  font-size: 1.15rem;
+  line-height: 1;
+  padding: 6px 8px;
+  cursor: pointer;
+  border-radius: 50%;
+  opacity: 0.78;
+  transition: transform 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+
+.voice-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.15);
+}
+
+.voice-btn.listening {
+  opacity: 1;
+  background: rgba(239, 68, 68, 0.18);
+  animation: qf-pulse 1s infinite;
+}
+
+@keyframes qf-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}

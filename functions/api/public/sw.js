@@ -1,4 +1,4 @@
-self.addEventListener("install", (event) => {
+self.addEventListener("install", () => {
   self.skipWaiting();
 });
 
@@ -6,8 +6,9 @@ self.addEventListener("activate", (event) => {
   event.waitUntil(self.clients.claim());
 });
 
+// Only intercept same-origin requests; let external images & APIs bypass SW completely
 self.addEventListener("fetch", (event) => {
-  // Always fetch live data from the network (no stale API/search caches)
   if (event.request.method !== "GET") return;
-  event.respondWith(fetch(event.request));
+  const reqUrl = new URL(event.request.url);
+  if (reqUrl.origin !== self.location.origin) return;
 });

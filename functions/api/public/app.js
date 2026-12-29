@@ -3888,3 +3888,93 @@ ${slideHtml}
     if (e.key === "Escape") plusMenu.style.display = "none";
   });
 })();
+
+
+// ===== QuickFind Step 10: Gemini-Style Unlimited Copy + Top-Right Toast =====
+(function initGeminiStyleCopyToast() {
+  if (window.__qfCopyToastInstalled) return;
+  window.__qfCopyToastInstalled = true;
+
+  let toastTimer = null;
+  function showToast(msg) {
+    let toast = document.querySelector(".qf-copy-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "qf-copy-toast";
+      toast.style.cssText = [
+        "position:fixed",
+        "top:62px",
+        "right:16px",
+        "z-index:1100",
+        "padding:10px 16px",
+        "border-radius:12px",
+        "background:#1e293b",
+        "color:#f8fafc",
+        "font-size:13px",
+        "font-weight:600",
+        "border:1px solid rgba(148,163,184,0.35)",
+        "box-shadow:0 8px 24px rgba(0,0,0,0.35)",
+        "opacity:0",
+        "transform:translateY(-8px)",
+        "transition:opacity 0.18s ease, transform 0.18s ease",
+        "pointer-events:none",
+      ].join(";");
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    // Trigger smooth fade-in
+    requestAnimationFrame(() => {
+      toast.style.opacity = "1";
+      toast.style.transform = "translateY(0)";
+    });
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      toast.style.opacity = "0";
+      toast.style.transform = "translateY(-8px)";
+    }, 2000);
+  }
+
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+    }
+    return fallbackCopy(text);
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+    } catch {}
+    document.body.removeChild(ta);
+    return Promise.resolve();
+  }
+
+  // Intercept every code block Copy button so it always re-copies reliably
+  document.addEventListener(
+    "click",
+    (e) => {
+      const btn = e.target.closest(".copy-code-btn");
+      if (!btn) return;
+      const wrap = btn.closest(".code-block-wrap");
+      const codeEl = wrap ? wrap.querySelector("pre code, code") : null;
+      if (!codeEl) return;
+
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      const codeText = codeEl.textContent || "";
+      copyText(codeText).then(() => {
+        btn.disabled = false;
+        btn.textContent = "Copy";
+        showToast("✓ Code copied to clipboard");
+      });
+    },
+    true
+  );
+})();

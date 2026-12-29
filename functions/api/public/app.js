@@ -1532,62 +1532,349 @@ form.addEventListener("submit", (e) => {
 })();
 
 
-// ===== QuickFind Step 1: Dark/Light Theme + 9-Dot Apps Launcher =====
+// ===== QuickFind Step 1 (Upgraded): 5 Themes + Crisp SVG 9-Dot Apps Launcher =====
 (function initThemeAndAppsLauncher() {
   if (document.querySelector(".qf-topbar")) return;
 
   const THEME_KEY = "qf-theme";
+  const SVG_NS = "http://www.w3.org/2000/svg";
 
-  function applyTheme(theme) {
-    const isDark = theme === "dark";
-    document.body.classList.toggle("qf-dark", isDark);
-    themeBtn.textContent = isDark ? "☀️" : "🌙";
-    themeBtn.setAttribute(
-      "aria-label",
-      isDark ? "Switch to light mode" : "Switch to dark mode"
-    );
-    themeBtn.title = isDark ? "Light mode" : "Dark mode";
+  function svgEl(tag, attrs = {}, children = []) {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    children.forEach((c) => el.appendChild(c));
+    return el;
   }
 
-  // Top-right floating controls
+  function makeSvgIcon(size, viewBox, children) {
+    return svgEl(
+      "svg",
+      {
+        width: String(size),
+        height: String(size),
+        viewBox,
+        fill: "none",
+        class: "qf-app-svg",
+        "aria-hidden": "true",
+      },
+      children
+    );
+  }
+
+  // 5 Themes
+  const THEMES = [
+    { id: "light", label: "Light", swatch: "#ffffff" },
+    { id: "dark", label: "Dark", swatch: "#202124" },
+    { id: "ocean", label: "Ocean Blue", swatch: "linear-gradient(135deg,#0b192c,#1e3a5f)" },
+    { id: "sunset", label: "Sunset Glow", swatch: "linear-gradient(135deg,#3b1d4a,#9a3412)" },
+    { id: "forest", label: "Forest Teal", swatch: "linear-gradient(135deg,#0b1f1a,#19473a)" },
+  ];
+
+  // Top-right floating bar
   const topbar = document.createElement("div");
   topbar.className = "qf-topbar";
 
+  // Palette (Theme) button
   const themeBtn = document.createElement("button");
   themeBtn.type = "button";
   themeBtn.className = "qf-icon-btn";
+  themeBtn.title = "Change theme";
+  themeBtn.setAttribute("aria-label", "Change theme");
+  themeBtn.setAttribute("aria-expanded", "false");
+  themeBtn.appendChild(
+    svgEl("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "currentColor" }, [
+      svgEl("path", {
+        d: "M12 2a10 10 0 0 0 0 20c1.1 0 2-.9 2-2 0-.5-.2-.9-.5-1.3-.3-.3-.5-.8-.5-1.2 0-1.1.9-2 2-2h2.2c2.6 0 4.8-2.2 4.8-4.8C22 6 17.5 2 12 2zm-5.5 9A1.5 1.5 0 1 1 8 9.5 1.5 1.5 0 0 1 6.5 11zm3-4A1.5 1.5 0 1 1 11 5.5 1.5 1.5 0 0 1 9.5 7zm5 0A1.5 1.5 0 1 1 16 5.5 1.5 1.5 0 0 1 14.5 7zm3 4A1.5 1.5 0 1 1 19 9.5 1.5 1.5 0 0 1 17.5 11z",
+      }),
+    ])
+  );
 
+  // Crisp 9-Dot Apps button
   const appsBtn = document.createElement("button");
   appsBtn.type = "button";
   appsBtn.className = "qf-icon-btn";
+  appsBtn.title = "Google apps";
   appsBtn.setAttribute("aria-label", "Google apps");
   appsBtn.setAttribute("aria-expanded", "false");
-  appsBtn.title = "Apps";
-  appsBtn.textContent = "⋮⋮⋮";
-  appsBtn.style.letterSpacing = "1px";
-  appsBtn.style.fontSize = "15px";
-  appsBtn.style.fontWeight = "700";
+  const dots = [];
+  [5, 12, 19].forEach((cy) => {
+    [5, 12, 19].forEach((cx) => {
+      dots.push(svgEl("circle", { cx: String(cx), cy: String(cy), r: "2" }));
+    });
+  });
+  appsBtn.appendChild(
+    svgEl("svg", { width: "20", height: "20", viewBox: "0 0 24 24", fill: "currentColor" }, dots)
+  );
 
   topbar.appendChild(themeBtn);
   topbar.appendChild(appsBtn);
   document.body.appendChild(topbar);
 
-  // Saved theme (defaults to light until toggled)
-  let savedTheme = "light";
+  // Theme Picker Popup
+  const themePopup = document.createElement("div");
+  themePopup.className = "qf-theme-popup";
+  const themeTitle = document.createElement("div");
+  themeTitle.className = "qf-apps-title";
+  themeTitle.textContent = "Themes";
+  themePopup.appendChild(themeTitle);
+
+  const themeBtns = {};
+  function applyTheme(id) {
+    document.body.classList.remove(
+      "qf-dark",
+      "qf-theme-ocean",
+      "qf-theme-sunset",
+      "qf-theme-forest"
+    );
+    if (id === "dark") document.body.classList.add("qf-dark");
+    if (id === "ocean") document.body.classList.add("qf-theme-ocean");
+    if (id === "sunset") document.body.classList.add("qf-theme-sunset");
+    if (id === "forest") document.body.classList.add("qf-theme-forest");
+
+    Object.entries(themeBtns).forEach(([k, btn]) => {
+      btn.classList.toggle("active", k === id);
+    });
+  }
+
+  THEMES.forEach((t) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "qf-theme-option";
+
+    const dot = document.createElement("span");
+    dot.className = "qf-theme-dot";
+    dot.style.background = t.swatch;
+
+    const lbl = document.createElement("span");
+    lbl.textContent = t.label;
+
+    b.appendChild(dot);
+    b.appendChild(lbl);
+    b.addEventListener("click", () => {
+      applyTheme(t.id);
+      try {
+        localStorage.setItem(THEME_KEY, t.id);
+      } catch {}
+      closeAll();
+    });
+
+    themeBtns[t.id] = b;
+    themePopup.appendChild(b);
+  });
+  document.body.appendChild(themePopup);
+
+  // Load saved theme
+  let savedTheme = "dark";
   try {
-    savedTheme = localStorage.getItem(THEME_KEY) || "light";
+    savedTheme = localStorage.getItem(THEME_KEY) || "dark";
   } catch {}
   applyTheme(savedTheme);
 
-  themeBtn.addEventListener("click", () => {
-    const next = document.body.classList.contains("qf-dark") ? "light" : "dark";
-    applyTheme(next);
-    try {
-      localStorage.setItem(THEME_KEY, next);
-    } catch {}
-  });
+  // Crisp inline SVG icons for all 15 Google apps
+  const apps = [
+    {
+      name: "Account",
+      url: "https://myaccount.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("circle", { cx: "12", cy: "12", r: "10", fill: "#1a73e8" }),
+          svgEl("circle", { cx: "12", cy: "9.5", r: "3.2", fill: "#ffffff" }),
+          svgEl("path", {
+            d: "M6.5 18.2c1.2-2.2 3.2-3.4 5.5-3.4s4.3 1.2 5.5 3.4A9.8 9.8 0 0 1 12 20a9.8 9.8 0 0 1-5.5-1.8z",
+            fill: "#ffffff",
+          }),
+        ]),
+    },
+    {
+      name: "Drive",
+      url: "https://drive.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M8.5 3h7l6 10.5-3.5 6H12L15.5 13.5 8.5 3z", fill: "#ffba00" }),
+          svgEl("path", { d: "M8.5 3L2.5 13.5 6 19.5 12 9 8.5 3z", fill: "#00ac47" }),
+          svgEl("path", { d: "M6 19.5h12l3.5-6H9.5L6 19.5z", fill: "#4285f4" }),
+        ]),
+    },
+    {
+      name: "Gmail",
+      url: "https://mail.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "2", y: "5", width: "20", height: "14", rx: "2.5", fill: "#ffffff" }),
+          svgEl("path", { d: "M2 7.5A2.5 2.5 0 0 1 4.5 5H6v14H4.5A2.5 2.5 0 0 1 2 16.5v-9z", fill: "#4285f4" }),
+          svgEl("path", { d: "M22 7.5A2.5 2.5 0 0 0 19.5 5H18v14h1.5a2.5 2.5 0 0 0 2.5-2.5v-9z", fill: "#34a853" }),
+          svgEl("path", { d: "M2 7l10 7 10-7v2.6L12 16.5 2 9.6V7z", fill: "#ea4335" }),
+        ]),
+    },
+    {
+      name: "YouTube",
+      url: "https://www.youtube.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "1.5", y: "5", width: "21", height: "14", rx: "4.5", fill: "#ff0000" }),
+          svgEl("path", { d: "M10 8.8l5.8 3.2L10 15.2V8.8z", fill: "#ffffff" }),
+        ]),
+    },
+    {
+      name: "Gemini",
+      url: "https://gemini.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("defs", {}, [
+            svgEl("linearGradient", { id: "qfGemGrad", x1: "0%", y1: "0%", x2: "100%", y2: "100%" }, [
+              svgEl("stop", { offset: "0%", "stop-color": "#4285f4" }),
+              svgEl("stop", { offset: "50%", "stop-color": "#9b72cb" }),
+              svgEl("stop", { offset: "100%", "stop-color": "#d96570" }),
+            ]),
+          ]),
+          svgEl("path", {
+            d: "M12 2c.6 5.6 4.4 9.4 10 10-5.6.6-9.4 4.4-10 10-.6-5.6-4.4-9.4-10-10 5.6-.6 9.4-4.4 10-10z",
+            fill: "url(#qfGemGrad)",
+          }),
+        ]),
+    },
+    {
+      name: "Maps",
+      url: "https://maps.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", {
+            d: "M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7z",
+            fill: "#34a853",
+          }),
+          svgEl("path", { d: "M12 2a7 7 0 0 0-7 7c0 1.4.4 2.8 1.2 4.1L12 9V2z", fill: "#ea4335" }),
+          svgEl("path", { d: "M12 2v7l5.8 4.1A8 8 0 0 0 19 9a7 7 0 0 0-7-7z", fill: "#4285f4" }),
+          svgEl("circle", { cx: "12", cy: "9", r: "2.8", fill: "#ffffff" }),
+        ]),
+    },
+    {
+      name: "Search",
+      url: "https://www.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M21.6 12.2c0-.7-.1-1.4-.2-2H12v3.9h5.4a4.6 4.6 0 0 1-2 3v2.5h3.2c1.9-1.7 3-4.3 3-7.4z", fill: "#4285f4" }),
+          svgEl("path", { d: "M12 22c2.7 0 5-.9 6.6-2.4l-3.2-2.5c-.9.6-2 .9-3.4.9-2.6 0-4.8-1.8-5.6-4.1H3.1v2.6A10 10 0 0 0 12 22z", fill: "#34a853" }),
+          svgEl("path", { d: "M6.4 13.9a5.9 5.9 0 0 1 0-3.8V7.5H3.1a10 10 0 0 0 0 9l3.3-2.6z", fill: "#fbbc05" }),
+          svgEl("path", { d: "M12 6c1.5 0 2.8.5 3.8 1.5l2.9-2.9A10 10 0 0 0 3.1 7.5l3.3 2.6C7.2 7.8 9.4 6 12 6z", fill: "#ea4335" }),
+        ]),
+    },
+    {
+      name: "Calendar",
+      url: "https://calendar.google.com",
+      icon: () => {
+        const txt = svgEl(
+          "text",
+          {
+            x: "12",
+            y: "17",
+            "text-anchor": "middle",
+            fill: "#1a73e8",
+            "font-size": "9.5",
+            "font-weight": "700",
+            "font-family": "Arial, sans-serif",
+          },
+          []
+        );
+        txt.textContent = "31";
+        return makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "3", y: "4", width: "18", height: "17", rx: "3", fill: "#ffffff", stroke: "#4285f4", "stroke-width": "1.6" }),
+          svgEl("rect", { x: "3", y: "4", width: "18", height: "5", rx: "2", fill: "#1a73e8" }),
+          txt,
+        ]);
+      },
+    },
+    {
+      name: "News",
+      url: "https://news.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "3", y: "5", width: "18", height: "14", rx: "2.5", fill: "#1a73e8" }),
+          svgEl("rect", { x: "5.5", y: "8", width: "6", height: "4", rx: "0.8", fill: "#fbbc04" }),
+          svgEl("rect", { x: "13", y: "8", width: "5.5", height: "1.6", rx: "0.8", fill: "#ffffff" }),
+          svgEl("rect", { x: "13", y: "10.8", width: "5.5", height: "1.6", rx: "0.8", fill: "#ffffff" }),
+          svgEl("rect", { x: "5.5", y: "14", width: "13", height: "1.8", rx: "0.8", fill: "#34a853" }),
+        ]),
+    },
+    {
+      name: "Photos",
+      url: "https://photos.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M12 12V3a4.5 4.5 0 0 1 0 9z", fill: "#fbbc04" }),
+          svgEl("path", { d: "M12 12h9a4.5 4.5 0 0 1-9 0z", fill: "#ea4335" }),
+          svgEl("path", { d: "M12 12v9a4.5 4.5 0 0 1 0-9z", fill: "#4285f4" }),
+          svgEl("path", { d: "M12 12H3a4.5 4.5 0 0 1 9 0z", fill: "#34a853" }),
+        ]),
+    },
+    {
+      name: "Meet",
+      url: "https://meet.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "2.5", y: "6.5", width: "13", height: "11", rx: "2.2", fill: "#00ac47" }),
+          svgEl("path", { d: "M2.5 14v1.3a2.2 2.2 0 0 0 2.2 2.2H9V14H2.5z", fill: "#4285f4" }),
+          svgEl("path", { d: "M2.5 8.7A2.2 2.2 0 0 1 4.7 6.5H9V10H2.5V8.7z", fill: "#ffba00" }),
+          svgEl("path", { d: "M15.5 10.5l5.5-3.5v10l-5.5-3.5v-3z", fill: "#00832d" }),
+        ]),
+    },
+    {
+      name: "Translate",
+      url: "https://translate.google.com",
+      icon: () => {
+        const gTxt = svgEl(
+          "text",
+          { x: "7.5", y: "13.5", "text-anchor": "middle", fill: "#ffffff", "font-size": "9", "font-weight": "700", "font-family": "Arial, sans-serif" },
+          []
+        );
+        gTxt.textContent = "G";
+        const aTxt = svgEl(
+          "text",
+          { x: "16.5", y: "18.5", "text-anchor": "middle", fill: "#4285f4", "font-size": "8", "font-weight": "700", "font-family": "Arial, sans-serif" },
+          []
+        );
+        aTxt.textContent = "अ";
+        return makeSvgIcon(34, "0 0 24 24", [
+          svgEl("rect", { x: "2", y: "4", width: "11", height: "12", rx: "2", fill: "#4285f4" }),
+          svgEl("rect", { x: "11", y: "9", width: "11", height: "12", rx: "2", fill: "#e8f0fe", stroke: "#4285f4", "stroke-width": "1" }),
+          gTxt,
+          aTxt,
+        ]);
+      },
+    },
+    {
+      name: "Sheets",
+      url: "https://sheets.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", fill: "#0f9d58" }),
+          svgEl("path", { d: "M15 2v5h5", fill: "#a5d6a7" }),
+          svgEl("rect", { x: "7.5", y: "10.5", width: "9", height: "7", rx: "0.8", fill: "none", stroke: "#ffffff", "stroke-width": "1.3" }),
+          svgEl("path", { d: "M7.5 14h9M12 10.5v7", stroke: "#ffffff", "stroke-width": "1.2" }),
+        ]),
+    },
+    {
+      name: "Docs",
+      url: "https://docs.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", fill: "#4285f4" }),
+          svgEl("path", { d: "M15 2v5h5", fill: "#a8c7fa" }),
+          svgEl("path", { d: "M8 11.5h8M8 14.5h8M8 17.5h5.5", stroke: "#ffffff", "stroke-width": "1.5", "stroke-linecap": "round" }),
+        ]),
+    },
+    {
+      name: "Slides",
+      url: "https://slides.google.com",
+      icon: () =>
+        makeSvgIcon(34, "0 0 24 24", [
+          svgEl("path", { d: "M6 2h9l5 5v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2z", fill: "#f4b400" }),
+          svgEl("path", { d: "M15 2v5h5", fill: "#fde293" }),
+          svgEl("rect", { x: "7.5", y: "11", width: "9", height: "6", rx: "0.8", fill: "none", stroke: "#ffffff", "stroke-width": "1.5" }),
+        ]),
+    },
+  ];
 
-  // 9-Dot Apps Launcher Popup
+  // Apps Launcher Popup
   const appsPopup = document.createElement("div");
   appsPopup.className = "qf-apps-popup";
   appsPopup.setAttribute("role", "menu");
@@ -1600,40 +1887,16 @@ form.addEventListener("submit", (e) => {
   const grid = document.createElement("div");
   grid.className = "qf-apps-grid";
 
-  const apps = [
-    { name: "Account", url: "https://myaccount.google.com", icon: "A", bg: "#1a73e8" },
-    { name: "Drive", url: "https://drive.google.com", icon: "D", bg: "#0f9d58" },
-    { name: "Gmail", url: "https://mail.google.com", icon: "M", bg: "#ea4335" },
-    { name: "YouTube", url: "https://www.youtube.com", icon: "▶", bg: "#ff0000" },
-    { name: "Gemini", url: "https://gemini.google.com", icon: "✦", bg: "#4285f4" },
-    { name: "Maps", url: "https://maps.google.com", icon: "📍", bg: "#34a853" },
-    { name: "Search", url: "https://www.google.com", icon: "G", bg: "#4285f4" },
-    { name: "Calendar", url: "https://calendar.google.com", icon: "31", bg: "#1a73e8" },
-    { name: "News", url: "https://news.google.com", icon: "N", bg: "#fbbc04" },
-    { name: "Photos", url: "https://photos.google.com", icon: "❀", bg: "#ea4335" },
-    { name: "Meet", url: "https://meet.google.com", icon: "📹", bg: "#00ac47" },
-    { name: "Translate", url: "https://translate.google.com", icon: "文", bg: "#4285f4" },
-    { name: "Sheets", url: "https://sheets.google.com", icon: "▤", bg: "#0f9d58" },
-    { name: "Docs", url: "https://docs.google.com", icon: "☰", bg: "#4285f4" },
-    { name: "Slides", url: "https://slides.google.com", icon: "▢", bg: "#f4b400" },
-  ];
-
   apps.forEach((app) => {
     const a = document.createElement("a");
     a.className = "qf-app-item";
     a.href = app.url;
     a.target = "_blank";
     a.rel = "noopener noreferrer";
-
-    const badge = document.createElement("span");
-    badge.className = "qf-app-badge";
-    badge.style.background = app.bg;
-    badge.textContent = app.icon;
+    a.appendChild(app.icon());
 
     const label = document.createElement("span");
     label.textContent = app.name;
-
-    a.appendChild(badge);
     a.appendChild(label);
     grid.appendChild(a);
   });
@@ -1641,24 +1904,45 @@ form.addEventListener("submit", (e) => {
   appsPopup.appendChild(grid);
   document.body.appendChild(appsPopup);
 
-  function closePopup() {
+  function closeAll() {
     appsPopup.classList.remove("open");
+    themePopup.classList.remove("open");
     appsBtn.setAttribute("aria-expanded", "false");
+    themeBtn.setAttribute("aria-expanded", "false");
   }
+
+  themeBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const open = themePopup.classList.contains("open");
+    closeAll();
+    if (!open) {
+      themePopup.classList.add("open");
+      themeBtn.setAttribute("aria-expanded", "true");
+    }
+  });
 
   appsBtn.addEventListener("click", (e) => {
     e.stopPropagation();
-    const isOpen = appsPopup.classList.toggle("open");
-    appsBtn.setAttribute("aria-expanded", String(isOpen));
+    const open = appsPopup.classList.contains("open");
+    closeAll();
+    if (!open) {
+      appsPopup.classList.add("open");
+      appsBtn.setAttribute("aria-expanded", "true");
+    }
   });
 
   document.addEventListener("click", (e) => {
-    if (!appsPopup.contains(e.target) && !appsBtn.contains(e.target)) {
-      closePopup();
+    if (
+      !appsPopup.contains(e.target) &&
+      !appsBtn.contains(e.target) &&
+      !themePopup.contains(e.target) &&
+      !themeBtn.contains(e.target)
+    ) {
+      closeAll();
     }
   });
 
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closePopup();
+    if (e.key === "Escape") closeAll();
   });
 })();

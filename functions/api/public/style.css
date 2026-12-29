@@ -1256,3 +1256,179 @@ body.qf-theme-forest textarea {
   color: #e6fffa !important;
   border-color: rgba(94, 234, 212, 0.35) !important;
 }
+
+/* ===== QuickFind Step 2: Slide-Out Left History Drawer ===== */
+.qf-menu-btn {
+  position: fixed;
+  top: 12px;
+  left: 14px;
+  z-index: 950;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: rgba(255, 255, 255, 0.92);
+  color: #202124;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+  transition: background 0.18s ease, transform 0.12s ease;
+}
+.qf-menu-btn:hover { background: #f1f3f4; transform: translateY(-1px); }
+
+.qf-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 970;
+  display: none;
+}
+.qf-drawer-backdrop.open { display: block; }
+
+.qf-drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 100vh;
+  width: 290px;
+  max-width: 84vw;
+  z-index: 980;
+  background: #ffffff;
+  color: #202124;
+  border-right: 1px solid #dadce0;
+  padding: 16px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform: translateX(-105%);
+  transition: transform 0.22s ease;
+  box-shadow: 4px 0 24px rgba(0, 0, 0, 0.18);
+  box-sizing: border-box;
+}
+.qf-drawer.open { transform: translateX(0); }
+
+.qf-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 700;
+  padding-bottom: 4px;
+}
+
+.qf-drawer-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  cursor: pointer;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+}
+.qf-drawer-close:hover { background: rgba(128, 128, 128, 0.16); }
+
+.qf-drawer-search {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 999px;
+  border: 1px solid #dadce0;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.qf-drawer-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qf-drawer-action-btn {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(128, 128, 128, 0.22);
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+.qf-drawer-action-btn:hover { background: rgba(128, 128, 128, 0.14); }
+
+.qf-drawer-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  opacity: 0.65;
+  margin-top: 6px;
+  padding: 0 4px;
+}
+
+.qf-history-list {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.qf-history-item {
+  width: 100%;
+  text-align: left;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.qf-history-item:hover { background: rgba(128, 128, 128, 0.16); }
+
+.qf-history-empty {
+  font-size: 12px;
+  opacity: 0.6;
+  padding: 10px 6px;
+}
+
+.qf-drawer-footer {
+  display: flex;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(128, 128, 128, 0.2);
+}
+
+.qf-drawer-danger-btn {
+  flex: 1;
+  padding: 8px 6px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 67, 53, 0.45);
+  background: transparent;
+  color: #ea4335;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.qf-drawer-danger-btn:hover { background: rgba(234, 67, 53, 0.12); }
+
+/* Dark & Color Theme Support for Step 2 */
+body.qf-dark .qf-menu-btn { background: #303134; border-color: #3c4043; color: #e8eaed; }
+body.qf-dark .qf-drawer { background: #202124; color: #e8eaed; border-color: #3c4043; }
+
+body.qf-theme-ocean .qf-menu-btn,
+body.qf-theme-ocean .qf-drawer { background: #0f253d; color: #e6f1ff; border-color: rgba(100, 181, 246, 0.25); }
+
+body.qf-theme-sunset .qf-menu-btn,
+body.qf-theme-sunset .qf-drawer { background: #281434; color: #fdf2f8; border-color: rgba(251, 146, 60, 0.25); }
+
+body.qf-theme-forest .qf-menu-btn,
+body.qf-theme-forest .qf-drawer { background: #0e2821; color: #e6fffa; border-color: rgba(94, 234, 212, 0.25); }

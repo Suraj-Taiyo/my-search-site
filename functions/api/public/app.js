@@ -3003,3 +3003,59 @@ form.addEventListener("submit", (e) => {
     obs.observe(aiBox, { childList: true, subtree: true, characterData: true });
   }
 })();
+
+
+// ===== QuickFind Step 6C: Collapsible Trending Box + Stronger Markdown/Context Fix =====
+(function initCollapsibleTrendingAndFix() {
+  const trendBox = document.querySelector(".qf-trending-box");
+  if (trendBox && !document.querySelector(".qf-trend-toggle")) {
+    const toggleBtn = document.createElement("button");
+    toggleBtn.type = "button";
+    toggleBtn.className = "qf-trend-toggle";
+    toggleBtn.style.cssText =
+      "display:inline-flex;align-items:center;gap:6px;margin:10px auto 6px;padding:6px 14px;border-radius:999px;border:1px solid rgba(128,128,128,0.32);background:rgba(128,128,128,0.12);color:inherit;font-size:12.5px;font-weight:600;cursor:pointer;";
+
+    const wrap = document.createElement("div");
+    wrap.style.textAlign = "center";
+    wrap.appendChild(toggleBtn);
+    trendBox.insertAdjacentElement("beforebegin", wrap);
+
+    function setTrendOpen(isOpen) {
+      trendBox.style.display = isOpen ? "block" : "none";
+      toggleBtn.textContent = isOpen ? "Trending searches ▴" : "Trending searches ▾";
+    }
+
+    // Open on fresh home screen, auto-collapse on search or file upload
+    setTrendOpen(true);
+
+    toggleBtn.addEventListener("click", () => {
+      const currentlyOpen = trendBox.style.display !== "none";
+      setTrendOpen(!currentlyOpen);
+    });
+
+    const form = document.getElementById("search-form");
+    if (form) {
+      form.addEventListener("submit", () => setTrendOpen(false));
+    }
+    const aiBox = document.getElementById("ai-box");
+    if (aiBox) {
+      const obs = new MutationObserver(() => {
+        if (!aiBox.classList.contains("hidden")) setTrendOpen(false);
+      });
+      obs.observe(aiBox, { attributes: true, attributeFilter: ["class"] });
+    }
+  }
+
+  // Always reset formatter flag when new "Analyzing..." text appears
+  const aiText = document.getElementById("ai-text");
+  if (aiText && !aiText.dataset.qfResetHook) {
+    aiText.dataset.qfResetHook = "1";
+    const resetObs = new MutationObserver(() => {
+      const txt = (aiText.textContent || "").trim();
+      if (txt.startsWith("Analyzing ") || txt.startsWith("Thinking") || txt === "") {
+        delete aiText.dataset.qfFormatted;
+      }
+    });
+    resetObs.observe(aiText, { childList: true, characterData: true, subtree: true });
+  }
+})();

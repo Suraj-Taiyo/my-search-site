@@ -714,3 +714,36 @@ body {
   0%, 100% { transform: scale(1); }
   50% { transform: scale(1.12); }
 }
+
+/* Live Autocomplete Suggestions */
+.qf-suggest-box {
+  margin: 6px auto 0;
+  max-width: 640px;
+  border-radius: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.25);
+  background: var(--card-bg, #ffffff);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  overflow: hidden;
+  text-align: left;
+}
+
+.qf-suggest-item {
+  display: block;
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  padding: 10px 16px;
+  font-size: 0.95rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(128, 128, 128, 0.12);
+}
+
+.qf-suggest-item:last-child {
+  border-bottom: none;
+}
+
+.qf-suggest-item:hover {
+  background: rgba(26, 86, 219, 0.1);
+}

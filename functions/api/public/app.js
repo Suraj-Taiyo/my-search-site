@@ -1530,3 +1530,135 @@ form.addEventListener("submit", (e) => {
   const initialQuery = new URLSearchParams(window.location.search).get("q");
   if (initialQuery) runImageSearch(initialQuery);
 })();
+
+
+// ===== QuickFind Step 1: Dark/Light Theme + 9-Dot Apps Launcher =====
+(function initThemeAndAppsLauncher() {
+  if (document.querySelector(".qf-topbar")) return;
+
+  const THEME_KEY = "qf-theme";
+
+  function applyTheme(theme) {
+    const isDark = theme === "dark";
+    document.body.classList.toggle("qf-dark", isDark);
+    themeBtn.textContent = isDark ? "☀️" : "🌙";
+    themeBtn.setAttribute(
+      "aria-label",
+      isDark ? "Switch to light mode" : "Switch to dark mode"
+    );
+    themeBtn.title = isDark ? "Light mode" : "Dark mode";
+  }
+
+  // Top-right floating controls
+  const topbar = document.createElement("div");
+  topbar.className = "qf-topbar";
+
+  const themeBtn = document.createElement("button");
+  themeBtn.type = "button";
+  themeBtn.className = "qf-icon-btn";
+
+  const appsBtn = document.createElement("button");
+  appsBtn.type = "button";
+  appsBtn.className = "qf-icon-btn";
+  appsBtn.setAttribute("aria-label", "Google apps");
+  appsBtn.setAttribute("aria-expanded", "false");
+  appsBtn.title = "Apps";
+  appsBtn.textContent = "⋮⋮⋮";
+  appsBtn.style.letterSpacing = "1px";
+  appsBtn.style.fontSize = "15px";
+  appsBtn.style.fontWeight = "700";
+
+  topbar.appendChild(themeBtn);
+  topbar.appendChild(appsBtn);
+  document.body.appendChild(topbar);
+
+  // Saved theme (defaults to light until toggled)
+  let savedTheme = "light";
+  try {
+    savedTheme = localStorage.getItem(THEME_KEY) || "light";
+  } catch {}
+  applyTheme(savedTheme);
+
+  themeBtn.addEventListener("click", () => {
+    const next = document.body.classList.contains("qf-dark") ? "light" : "dark";
+    applyTheme(next);
+    try {
+      localStorage.setItem(THEME_KEY, next);
+    } catch {}
+  });
+
+  // 9-Dot Apps Launcher Popup
+  const appsPopup = document.createElement("div");
+  appsPopup.className = "qf-apps-popup";
+  appsPopup.setAttribute("role", "menu");
+
+  const title = document.createElement("div");
+  title.className = "qf-apps-title";
+  title.textContent = "Google Platforms";
+  appsPopup.appendChild(title);
+
+  const grid = document.createElement("div");
+  grid.className = "qf-apps-grid";
+
+  const apps = [
+    { name: "Account", url: "https://myaccount.google.com", icon: "A", bg: "#1a73e8" },
+    { name: "Drive", url: "https://drive.google.com", icon: "D", bg: "#0f9d58" },
+    { name: "Gmail", url: "https://mail.google.com", icon: "M", bg: "#ea4335" },
+    { name: "YouTube", url: "https://www.youtube.com", icon: "▶", bg: "#ff0000" },
+    { name: "Gemini", url: "https://gemini.google.com", icon: "✦", bg: "#4285f4" },
+    { name: "Maps", url: "https://maps.google.com", icon: "📍", bg: "#34a853" },
+    { name: "Search", url: "https://www.google.com", icon: "G", bg: "#4285f4" },
+    { name: "Calendar", url: "https://calendar.google.com", icon: "31", bg: "#1a73e8" },
+    { name: "News", url: "https://news.google.com", icon: "N", bg: "#fbbc04" },
+    { name: "Photos", url: "https://photos.google.com", icon: "❀", bg: "#ea4335" },
+    { name: "Meet", url: "https://meet.google.com", icon: "📹", bg: "#00ac47" },
+    { name: "Translate", url: "https://translate.google.com", icon: "文", bg: "#4285f4" },
+    { name: "Sheets", url: "https://sheets.google.com", icon: "▤", bg: "#0f9d58" },
+    { name: "Docs", url: "https://docs.google.com", icon: "☰", bg: "#4285f4" },
+    { name: "Slides", url: "https://slides.google.com", icon: "▢", bg: "#f4b400" },
+  ];
+
+  apps.forEach((app) => {
+    const a = document.createElement("a");
+    a.className = "qf-app-item";
+    a.href = app.url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+
+    const badge = document.createElement("span");
+    badge.className = "qf-app-badge";
+    badge.style.background = app.bg;
+    badge.textContent = app.icon;
+
+    const label = document.createElement("span");
+    label.textContent = app.name;
+
+    a.appendChild(badge);
+    a.appendChild(label);
+    grid.appendChild(a);
+  });
+
+  appsPopup.appendChild(grid);
+  document.body.appendChild(appsPopup);
+
+  function closePopup() {
+    appsPopup.classList.remove("open");
+    appsBtn.setAttribute("aria-expanded", "false");
+  }
+
+  appsBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const isOpen = appsPopup.classList.toggle("open");
+    appsBtn.setAttribute("aria-expanded", String(isOpen));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (!appsPopup.contains(e.target) && !appsBtn.contains(e.target)) {
+      closePopup();
+    }
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closePopup();
+  });
+})();

@@ -190,3 +190,45 @@ if (logoutBtn) {
     loginBox.classList.remove("hidden");
   });
 }
+
+(function initAdminTabs() {
+  function setup() {
+    const dash = document.getElementById("admin-dashboard");
+    if (!dash || dash.querySelector(".qf-admin-tabs")) return;
+
+    const sections = Array.from(dash.querySelectorAll(":scope > section.ai-box"));
+    if (sections.length < 2) return;
+
+    const labels = ["Stats", "Submissions", "Activity"];
+    const bar = document.createElement("div");
+    bar.className = "qf-admin-tabs";
+    bar.setAttribute("role", "tablist");
+
+    function showTab(activeIdx) {
+      sections.forEach((sec, i) => {
+        sec.style.display = i === activeIdx ? "" : "none";
+      });
+      Array.from(bar.children).forEach((btn, i) => {
+        btn.classList.toggle("active", i === activeIdx);
+      });
+    }
+
+    sections.forEach((_, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "qf-admin-tab-btn";
+      btn.textContent = labels[i] || `Tab ${i + 1}`;
+      btn.addEventListener("click", () => showTab(i));
+      bar.appendChild(btn);
+    });
+
+    dash.prepend(bar);
+    showTab(0);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

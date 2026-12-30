@@ -3080,143 +3080,111 @@ body .qf-ai-prefs button.qf-tts-btn.speaking {
   border: 1px solid rgba(255, 255, 255, 0.24) !important;
 }
 
-/* #12 Pinned Favorite Websites Row */
+/* #12 Chrome-Style Circular Pinned Shortcuts */
 .qf-pins-row {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 14px;
   max-width: 720px;
-  margin: 16px auto 6px;
+  margin: 18px auto 8px;
   padding: 0 12px;
 }
 
-.qf-pin-item {
+.qf-pin-item,
+body .qf-pins-row button.qf-pin-add-btn {
   position: relative;
-  display: inline-flex;
+  display: flex !important;
+  flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 7px 12px;
-  border-radius: 999px;
+  width: 76px;
+  padding: 8px 4px !important;
+  border-radius: 12px !important;
   text-decoration: none !important;
-  font-size: 13px;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-size: 12px;
   font-weight: 500;
-  background: rgba(255, 255, 255, 0.85);
-  color: #1f2937 !important;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  transition: transform 0.14s ease, background 0.15s ease;
+  cursor: pointer;
+  transition: background 0.15s ease, transform 0.15s ease;
 }
 
-:is(body.qf-dark, body.qf-theme-ocean, body.qf-theme-sunset, body.qf-theme-forest, body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  .qf-pin-item {
-  background: rgba(255, 255, 255, 0.1) !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-}
-
-.qf-pin-item:hover {
+.qf-pin-item:hover,
+body .qf-pins-row button.qf-pin-add-btn:hover {
+  background: rgba(128, 128, 128, 0.14) !important;
   transform: translateY(-2px);
 }
 
-.qf-pin-icon {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
+.qf-pin-item .qf-pin-icon {
+  width: 48px !important;
+  height: 48px !important;
+  padding: 10px;
+  box-sizing: border-box;
+  border-radius: 50% !important;
   object-fit: contain;
-  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.92) !important;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+:is(body.qf-dark, body.qf-theme-ocean, body.qf-theme-sunset, body.qf-theme-forest, body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  .qf-pin-item .qf-pin-icon {
+  background: rgba(255, 255, 255, 0.14) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.qf-pin-item span {
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
 }
 
 .qf-pin-remove {
-  width: 18px;
-  height: 18px;
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 20px !important;
+  height: 20px !important;
   border-radius: 50% !important;
   border: none !important;
-  background: transparent !important;
-  box-shadow: none !important;
-  color: inherit !important;
-  opacity: 0.6;
-  cursor: pointer;
+  background: rgba(0, 0, 0, 0.55) !important;
+  color: #ffffff !important;
   font-size: 13px;
   line-height: 1;
   padding: 0 !important;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease;
+}
+
+.qf-pin-item:hover .qf-pin-remove {
+  opacity: 1;
 }
 
 .qf-pin-remove:hover {
-  opacity: 1;
-  background: rgba(239, 68, 68, 0.25) !important;
+  background: #ef4444 !important;
 }
 
-.qf-pin-add-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px !important;
-  border-radius: 999px !important;
-  font-size: 13px;
-  cursor: pointer;
-  background: transparent !important;
-  border: 1px dashed rgba(128, 128, 128, 0.5) !important;
-  color: inherit !important;
-  opacity: 0.85;
-}
-
-.qf-pin-add-btn:hover {
-  opacity: 1;
-  background: rgba(128, 128, 128, 0.14) !important;
-}
-
-/* Pin modal */
-.qf-pin-modal-bg {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.5);
-  display: none;
+body .qf-pins-row button.qf-pin-add-btn::before {
+  content: "+";
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 1400;
-  padding: 16px;
-}
-
-.qf-pin-modal-bg.open {
-  display: flex;
-}
-
-.qf-pin-modal {
-  width: min(360px, 100%);
-  padding: 18px;
-  border-radius: 16px;
-  background: #ffffff;
-  color: #1f2937;
-  border: 1px solid rgba(0, 0, 0, 0.12);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-:is(body.qf-dark, body.qf-theme-ocean, body.qf-theme-sunset, body.qf-theme-forest, body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  .qf-pin-modal {
-  background: #1a1b2e !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-}
-
-.qf-pin-modal input {
-  width: 100%;
-  box-sizing: border-box;
-  padding: 9px 11px;
-  border-radius: 8px;
-  border: 1px solid rgba(128, 128, 128, 0.35);
-  font-size: 14px;
-}
-
-.qf-pin-modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 400;
+  background: rgba(128, 128, 128, 0.18);
+  border: 1px dashed rgba(128, 128, 128, 0.5);
 }

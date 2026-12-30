@@ -276,7 +276,11 @@ async function deletePagesAndUpdateStatus(env, pageIds, requestId, newStatus, ma
       env.DB.prepare(`UPDATE removal_requests SET status = ? WHERE id = ?`).bind(newStatus, requestId)
     );
   }
-
+stmts.push(
+    env.DB.prepare(
+      `INSERT OR REPLACE INTO blacklist (host, reason) VALUES (?, ?)`
+    ).bind(bareHostname(host), newStatus)
+  );
   await env.DB.batch(stmts);
   return pageIds.length;
 }

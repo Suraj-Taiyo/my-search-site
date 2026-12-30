@@ -5559,6 +5559,9 @@ if (bar) {
   const ACTIVE_KEY = "qf-workspace-active-tab";
   const MAX_TABS = 8;
 
+  // In-memory snapshots of each tab's rendered AI answer & results
+  const snapshots = new Map();
+
   function loadTabs() {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
@@ -5580,6 +5583,56 @@ if (bar) {
 
   function getSearchForm() {
     return document.querySelector("#search-form, form.search-bar, form");
+  }
+
+  function getAiBox() {
+    return document.getElementById("ai-box") || document.querySelector(".ai-box");
+  }
+
+  function getResultsBox() {
+    return document.getElementById("results") || document.querySelector(".results");
+  }
+
+  function saveCurrentSnapshot(tabId) {
+    const aiBox = getAiBox();
+    const resBox = getResultsBox();
+    snapshots.set(tabId, {
+      aiHtml: aiBox ? aiBox.innerHTML : "",
+      aiHidden: aiBox ? aiBox.classList.contains("hidden") : true,
+      aiDisplay: aiBox ? aiBox.style.display : "",
+      resHtml: resBox ? resBox.innerHTML : "",
+      resDisplay: resBox ? resBox.style.display : "",
+    });
+  }
+
+  function applySnapshotOrClear(tab) {
+    const aiBox = getAiBox();
+    const resBox = getResultsBox();
+    const snap = snapshots.get(tab.id);
+
+    if (snap) {
+      if (aiBox) {
+        aiBox.innerHTML = snap.aiHtml;
+        aiBox.classList.toggle("hidden", snap.aiHidden);
+        aiBox.style.display = snap.aiDisplay;
+      }
+      if (resBox) {
+        resBox.innerHTML = snap.resHtml;
+        resBox.style.display = snap.resDisplay;
+      }
+      return true;
+    }
+
+    // Truly blank new tab
+    if (aiBox) {
+      aiBox.innerHTML = "";
+      aiBox.classList.add("hidden");
+      aiBox.style.display = "none";
+    }
+    if (resBox) {
+      resBox.innerHTML = "";
+    }
+    return false;
   }
 
   function setup() {
@@ -5607,17 +5660,25 @@ if (bar) {
       render();
     }
 
-    function activateTab(id) {
+    function activateTab(id, isClosing = false) {
+      if (!isClosing && activeId && activeId !== id) {
+        saveCurrentSnapshot(activeId);
+      }
+
       activeId = id;
       saveTabs(tabs, activeId);
+
       const tab = tabs.find((t) => t.id === id);
       const input = getSearchInput();
       const form = getSearchForm();
+
       if (input && tab) {
         input.value = tab.query || "";
-        if (tab.query && form) {
-          form.requestSubmit ? form.requestSubmit() : form.submit();
-        }
+      }
+
+      const restored = tab ? applySnapshotOrClear(tab) : false;
+      if (!restored && tab && tab.query && form) {
+        form.requestSubmit ? form.requestSubmit() : form.submit();
       }
       render();
     }
@@ -5633,7 +5694,6 @@ if (bar) {
         const title = document.createElement("span");
         title.className = "qf-tab-title";
         title.textContent = tab.title || "New tab";
-
         pill.appendChild(title);
 
         if (tabs.length > 1) {
@@ -5647,10 +5707,10 @@ if (bar) {
             e.stopPropagation();
             const idx = tabs.findIndex((t) => t.id === tab.id);
             tabs = tabs.filter((t) => t.id !== tab.id);
+            snapshots.delete(tab.id);
             if (activeId === tab.id) {
               const next = tabs[Math.max(0, idx - 1)] || tabs[0];
-              activeId = next.id;
-              activateTab(activeId);
+              activateTab(next.id, true);
               return;
             }
             saveTabs(tabs, activeId);
@@ -5659,7 +5719,9 @@ if (bar) {
           pill.appendChild(closeBtn);
         }
 
-        pill.addEventListener("click", () => activateTab(tab.id));
+        pill.addEventListener("click", () => {
+          if (tab.id !== activeId) activateTab(tab.id, false);
+        });
         bar.appendChild(pill);
       });
 
@@ -5671,9 +5733,12 @@ if (bar) {
         addBtn.setAttribute("aria-label", "Open new tab");
         addBtn.textContent = "+";
         addBtn.addEventListener("click", () => {
+          saveCurrentSnapshot(activeId);
           const id = "t" + Date.now();
           tabs.push({ id, title: "New tab", query: "" });
-          activateTab(id);
+          activateTab(id, true);
+          const input = getSearchInput();
+          if (input) input.focus();
         });
         bar.appendChild(addBtn);
       }
@@ -5683,6 +5748,11 @@ if (bar) {
     if (form) {
       form.addEventListener("submit", () => {
         const input = getSearchInput();
+        const aiBox = getAiBox();
+        if (aiBox) {
+          aiBox.classList.remove("hidden");
+          aiBox.style.display = "";
+        }
         if (input) syncActiveQuery(input.value);
       });
     }

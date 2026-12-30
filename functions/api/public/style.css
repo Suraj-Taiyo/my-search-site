@@ -2576,23 +2576,109 @@ body.qf-theme-frost #ai-box a {
 }
 
 /* Unified crisp dark popups, modals, drawers & selects for new dark themes */
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-notif-panel,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-notif-popup,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-apps-popup,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-apps-menu,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-plus-menu,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-history-drawer,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-drawer,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) aside,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="menu"],
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="popup"],
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="panel"],
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] {
-  background: #181426 !important;
+/* === Clean Dark Theme Popups, Drawer & Subpage Fixes (Purple, Sakura, Cyber, Amber) === */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) {
+  color: #e5e7eb !important;
+  scrollbar-color: #4f5475 #181a2b;
+}
+
+/* Real outer popup & drawer shells ONLY (no wildcards) */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(.qf-bell-popup, .qf-apps-popup, .qf-theme-popup, .qf-plus-menu, .qf-drawer, .modal-card) {
+  background: #1a1b2e !important;
   color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5) !important;
+}
+
+/* Readable light text inside popups, drawer & modals — with NO extra boxes */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(.qf-bell-popup, .qf-apps-popup, .qf-theme-popup, .qf-plus-menu, .qf-drawer, .modal-card)
+  :is(a, p, span, label, h1, h2, h3, h4, li, div, button) {
+  color: #f3f4f6;
+}
+
+/* Keep the QuickFind homepage visible (lightly dimmed) behind the Menu drawer */
+.qf-drawer-backdrop {
+  background: rgba(0, 0, 0, 0.35) !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Give the real .qf-drawer clean padding so icons never cover text & nothing cuts off */
+.qf-drawer {
+  padding: 64px 16px 20px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  z-index: 980;
+}
+
+.qf-drawer :is(.qf-drawer-header, .qf-drawer-label, .qf-drawer-footer, .qf-drawer-actions, li, a, div) {
+  box-sizing: border-box;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Inputs, dropdowns, textareas & Profile History rows */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, option) {
+  background: #252742 !important;
+  color: #f9fafb !important;
   border: 1px solid rgba(255, 255, 255, 0.22) !important;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
+  border-radius: 8px;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(input::placeholder, textarea::placeholder) {
+  color: #9ca3af !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(.modal-card label, .qf-drawer-header, .qf-drawer-actions, .qf-drawer-label, .qf-drawer-footer) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(.modal-card li, .history-item, .recent-item, .recent-search-item) {
+  background: #252742 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Subpage cards (About, Directory) — never touches main, section, or homepage */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(.card, .about-card, .dir-card, .directory-card, .category-card) {
+  background: rgba(26, 27, 46, 0.88) !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(button[type="submit"], input[type="submit"], .submit-btn, .btn-primary) {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Subtle dark scrollbars */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) ::-webkit-scrollbar {
+  width: 8px;
+}
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) ::-webkit-scrollbar-track {
+  background: #181a2b;
+}
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) ::-webkit-scrollbar-thumb {
+  background: #4f5475;
+  border-radius: 4px;
+}
+
+[hidden] {
+  display: none !important;
+}  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
   backdrop-filter: blur(12px);
 }
 

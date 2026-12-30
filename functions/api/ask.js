@@ -59,7 +59,22 @@ async function fetchWikiContext(query) {
   }
 }
 
-async function handleAsk(request, env, query, rawHistory) {
+const TONE_MAP = {
+  balanced: "Use a clear, helpful, neutral tone.",
+  friendly: "Use a warm, friendly tone and include a few natural emojis where helpful.",
+  concise: "Be very short and direct (1-3 crisp sentences, no fluff).",
+};
+
+const LANG_MAP = {
+  English: "Reply in English.",
+  Hindi: "Reply in Hindi (Devanagari script).",
+  Hinglish: "Reply in Hinglish (Hindi written in English letters).",
+  Bengali: "Reply in Bengali.",
+  Tamil: "Reply in Tamil.",
+  Spanish: "Reply in Spanish.",
+};
+
+async function handleAsk(request, env, query, rawHistory, rawTone = "balanced", rawLang = "English") {
   query = String(query || "").trim();
   if (!query) return Response.json({ answer: "" }, { headers: responseHeaders });
   if (query.length > 300) {
@@ -75,14 +90,19 @@ async function handleAsk(request, env, query, rawHistory) {
     );
   }
 
+  const tone = TONE_MAP[rawTone] ? rawTone : "balanced";
+  const lang = LANG_MAP[rawLang] ? rawLang : "English";
+  const systemText = `${SYSTEM_RULES}\n- ${TONE_MAP[tone]}\n- ${LANG_MAP[lang]}`;
+
   const history = sanitizeHistory(rawHistory);
   const isFollowUp = history.length > 0;
-  const cacheKey =
+  const baseKey =
     query
       .toLowerCase()
       .replace(/[?.!,;:]+/g, " ")
       .replace(/\s+/g, " ")
       .trim() || query.toLowerCase().trim();
+  const cacheKey = `${baseKey}::${tone}::${lang}`;
 
   if (!isFollowUp && env.DB) {
     try {
@@ -152,9 +172,9 @@ async function handleAsk(request, env, query, rawHistory) {
           "x-goog-api-key": env.GEMINI_API_KEY,
         },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_RULES }] },
+          systemInstruction: { parts: [{ text: systemText }] },
           contents,
-          generationConfig: { temperature: 0.3, maxOutputTokens: 4096 },
+          generationConfig: { temperature: tone === "friendly" ? 0.6 : 0.3, maxOutputTokens: 4096 },
         }),
       }
     );
@@ -208,7 +228,14 @@ async function handleAsk(request, env, query, rawHistory) {
 
 export async function onRequestGet({ request, env }) {
   const url = new URL(request.url);
-  return handleAsk(request, env, url.searchParams.get("q") || "", []);
+  return handleAsk(
+    request,
+    env,
+    url.searchParams.get("q") || "",
+    [],
+    url.searchParams.get("tone") || "balanced",
+    url.searchParams.get("lang") || "English"
+  );
 }
 
 export async function onRequestPost({ request, env }) {
@@ -218,5 +245,12 @@ export async function onRequestPost({ request, env }) {
   } catch (_) {
     return Response.json({ error: "Invalid request data." }, { status: 400, headers: responseHeaders });
   }
-  return handleAsk(request, env, body?.query || "", body?.history || []);
+  return handleAsk(
+    request,
+    env,
+    body?.query || "",
+    body?.history || [],
+    body?.tone || "balanced",
+    body?.lang || "English"
+  );
 }

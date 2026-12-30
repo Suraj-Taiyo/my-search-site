@@ -53,6 +53,13 @@ export async function onRequestPost({ request, env }) {
   let cleanUrl;
   try {
     const parsed = new URL(rawUrl);
+    const bareHost = parsed.hostname.toLowerCase().replace(/^www\./, "");
+const blocked = await env.DB.prepare("SELECT host FROM blacklist WHERE host = ?")
+  .bind(bareHost)
+  .first();
+if (blocked) {
+  return json({ error: "This website has opted out and cannot be submitted." }, 403);
+}
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
       throw new Error("Bad protocol");
     }

@@ -2044,3 +2044,32 @@ body[data-theme="forest"] .qf-brand-mark {
 @media (prefers-reduced-motion: reduce) {
   .qf-brand-mark { animation: none !important; }
 }
+
+/* Animate the SVG face inside the QuickFind emblem */
+@keyframes qfFaceDaze {
+  0%, 100% { transform: translate(0, 0) rotate(-3deg); opacity: 0.9; }
+  50% { transform: translate(0, 2.5px) rotate(4deg); opacity: 0.72; }
+}
+
+@keyframes qfFaceBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35% { transform: translateY(-2.5px) scale(1.08); }
+  60% { transform: translateY(1px) scale(0.95); }
+}
+
+@keyframes qfFaceTilt {
+  0%, 100% { transform: translateX(0) rotate(0deg); }
+  30% { transform: translateX(-1.5px) rotate(-10deg); }
+  70% { transform: translateX(1.5px) rotate(10deg); }
+}
+
+@keyframes qfFacePulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+
+.qf-brand-mark[data-anim="daze"] svg { animation: qfFaceDaze 3.2s ease-in-out infinite; }
+.qf-brand-mark[data-anim="bounce"] svg { animation: qfFaceBounce 1.4s ease-in-out infinite; }
+.qf-brand-mark[data-anim="tilt"] svg { animation: qfFaceTilt 2.4s ease-in-out infinite; }
+.qf-brand-mark[data-anim="pulse"] svg { animation: qfFacePulse 2s ease-in-out infinite; }
+.qf-brand-mark[data-anim="float"] svg { animation: qfFacePulse 3s ease-in-out infinite; }

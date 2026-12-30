@@ -5766,3 +5766,72 @@ if (bar) {
     setup();
   }
 })();
+
+(function initIncognitoMode() {
+  let incognito = false;
+
+  // Block writing search history or workspace tabs to localStorage while in Incognito
+  if (!window.__qfIncogStorageWrapped) {
+    window.__qfIncogStorageWrapped = true;
+    const origSetItem = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (
+        incognito &&
+        this === window.localStorage &&
+        /history|recent|workspace-tab|last-ai-feedback/i.test(String(key))
+      ) {
+        return;
+      }
+      return origSetItem.call(this, key, value);
+    };
+  }
+
+  function setup() {
+    const bar = document.querySelector(".qf-tabs-bar");
+    if (!bar || bar.querySelector(".qf-incog-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "qf-incog-btn";
+    btn.title = "Toggle Incognito mode";
+    btn.setAttribute("aria-pressed", "false");
+    btn.textContent = "🕶 Incognito";
+    bar.appendChild(btn);
+
+    const banner = document.createElement("div");
+    banner.className = "qf-incog-banner";
+    banner.hidden = true;
+    banner.textContent =
+      "🕶 You're in Incognito — QuickFind won't save your search history or tabs on this device.";
+    bar.parentNode.insertBefore(banner, bar.nextSibling);
+
+    function toggle(forceState) {
+      incognito = typeof forceState === "boolean" ? forceState : !incognito;
+      document.body.classList.toggle("qf-incognito", incognito);
+      btn.classList.toggle("active", incognito);
+      btn.setAttribute("aria-pressed", incognito ? "true" : "false");
+      btn.textContent = incognito ? "🕶 Exit Incognito" : "🕶 Incognito";
+      banner.hidden = !incognito;
+
+      // Clear on-screen AI/results when entering or exiting Incognito (like closing a private window)
+      const aiBox = document.getElementById("ai-box") || document.querySelector(".ai-box");
+      const resBox = document.getElementById("results") || document.querySelector(".results");
+      const input = document.querySelector("#search-input, #q, input[name='q'], .search-bar input");
+      if (input) input.value = "";
+      if (aiBox) {
+        aiBox.innerHTML = "";
+        aiBox.classList.add("hidden");
+        aiBox.style.display = "none";
+      }
+      if (resBox) resBox.innerHTML = "";
+    }
+
+    btn.addEventListener("click", () => toggle());
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

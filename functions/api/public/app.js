@@ -6527,3 +6527,178 @@ if (bar) {
     setup();
   }
 })();
+
+(function initEmailAuth() {
+  function friendlyError(code) {
+    if (code === "auth/email-already-in-use") return "An account with this email already exists.";
+    if (code === "auth/invalid-credential" || code === "auth/wrong-password") return "Wrong email or password.";
+    if (code === "auth/invalid-email") return "Please enter a valid email address.";
+    if (code === "auth/weak-password") return "Password must be at least 6 characters.";
+    if (code === "auth/too-many-requests") return "Too many attempts. Please wait a minute.";
+    return "Could not complete request. Please try again.";
+  }
+
+  function setup() {
+    const bar = document.querySelector(".qf-tabs-bar");
+    if (!bar || bar.querySelector(".qf-email-auth-btn")) return;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "qf-wall-btn qf-email-auth-btn";
+    trigger.textContent = "✉ Email Login";
+    bar.appendChild(trigger);
+
+    const bg = document.createElement("div");
+    bg.className = "qf-wall-modal-bg";
+    const modal = document.createElement("form");
+    modal.className = "qf-wall-modal";
+
+    let isSignup = false;
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Sign in with Email";
+
+    const emailIn = document.createElement("input");
+    emailIn.type = "text";
+    emailIn.placeholder = "you@example.com";
+    emailIn.autocomplete = "email";
+    emailIn.required = true;
+
+    const passIn = document.createElement("input");
+    passIn.type = "password";
+    passIn.placeholder = "Password (min 6 chars)";
+    passIn.autocomplete = "current-password";
+    passIn.style.width = "100%";
+    passIn.style.boxSizing = "border-box";
+    passIn.style.padding = "8px 10px";
+    passIn.style.borderRadius = "8px";
+    passIn.style.border = "1px solid rgba(255,255,255,0.22)";
+    passIn.style.background = "#252742";
+    passIn.style.color = "#f9fafb";
+    passIn.required = true;
+
+    const msg = document.createElement("small");
+    msg.style.minHeight = "16px";
+
+    const submitBtn = document.createElement("button");
+    submitBtn.type = "submit";
+    submitBtn.textContent = "Sign In";
+    submitBtn.style.padding = "8px 14px";
+    submitBtn.style.borderRadius = "8px";
+    submitBtn.style.background = "#6366f1";
+    submitBtn.style.color = "#ffffff";
+    submitBtn.style.border = "none";
+    submitBtn.style.cursor = "pointer";
+
+    const links = document.createElement("div");
+    links.style.display = "flex";
+    links.style.justifyContent = "space-between";
+    links.style.fontSize = "12px";
+
+    const switchBtn = document.createElement("button");
+    switchBtn.type = "button";
+    switchBtn.textContent = "Create account";
+    switchBtn.style.background = "transparent";
+    switchBtn.style.border = "none";
+    switchBtn.style.color = "#a5b4fc";
+    switchBtn.style.cursor = "pointer";
+
+    const forgotBtn = document.createElement("button");
+    forgotBtn.type = "button";
+    forgotBtn.textContent = "Forgot password?";
+    forgotBtn.style.background = "transparent";
+    forgotBtn.style.border = "none";
+    forgotBtn.style.color = "#a5b4fc";
+    forgotBtn.style.cursor = "pointer";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+    closeBtn.style.alignSelf = "flex-end";
+    closeBtn.style.padding = "5px 12px";
+    closeBtn.style.borderRadius = "8px";
+    closeBtn.style.cursor = "pointer";
+
+    links.append(switchBtn, forgotBtn);
+    modal.append(heading, emailIn, passIn, msg, submitBtn, links, closeBtn);
+    bg.appendChild(modal);
+    document.body.appendChild(bg);
+
+    switchBtn.addEventListener("click", () => {
+      isSignup = !isSignup;
+      heading.textContent = isSignup ? "Create QuickFind Account" : "Sign in with Email";
+      submitBtn.textContent = isSignup ? "Create Account" : "Sign In";
+      switchBtn.textContent = isSignup ? "Already have an account?" : "Create account";
+      msg.textContent = "";
+    });
+
+    forgotBtn.addEventListener("click", async () => {
+      const email = emailIn.value.trim();
+      if (!email) {
+        msg.style.color = "#fbbf24";
+        msg.textContent = "Enter your email above first.";
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        msg.style.color = "#34d399";
+        msg.textContent = "Password reset link sent to your email!";
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = friendlyError(err.code);
+      }
+    });
+
+    modal.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = emailIn.value.trim();
+      const pass = passIn.value;
+      msg.textContent = "";
+      submitBtn.disabled = true;
+
+      try {
+        if (isSignup) {
+          const cred = await createUserWithEmailAndPassword(auth, email, pass);
+          await sendEmailVerification(cred.user);
+          msg.style.color = "#34d399";
+          msg.textContent = "Account created! Check your inbox to verify your email.";
+        } else {
+          const cred = await signInWithEmailAndPassword(auth, email, pass);
+          if (!cred.user.emailVerified) {
+            msg.style.color = "#fbbf24";
+            msg.textContent = "Signed in — please verify your email from your inbox.";
+          } else {
+            bg.classList.remove("open");
+            modal.reset();
+          }
+        }
+      } catch (err) {
+        msg.style.color = "#f87171";
+        msg.textContent = friendlyError(err.code);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    trigger.addEventListener("click", () => {
+      msg.textContent = "";
+      bg.classList.add("open");
+      emailIn.focus();
+    });
+    closeBtn.addEventListener("click", () => bg.classList.remove("open"));
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) bg.classList.remove("open");
+    });
+
+    // Hide Email Login button when already signed in
+    onAuthStateChanged(auth, (user) => {
+      trigger.style.display = user ? "none" : "inline-flex";
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

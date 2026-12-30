@@ -3417,3 +3417,87 @@ body.qf-incognito :is(.search-bar, .ai-box, .results > *, .modal-card, .qf-ask-d
 body.qf-incognito :is(footer, footer *, a) {
   color: #d1d5db !important;
 }
+
+/* #15 Custom Wallpaper Support */
+body.qf-has-wallpaper,
+html:has(body.qf-has-wallpaper) {
+  background-color: #0f1117 !important;
+  background-image: linear-gradient(rgba(10, 12, 20, 0.45), rgba(10, 12, 20, 0.55)), var(--qf-wallpaper-url) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+}
+
+body.qf-has-wallpaper :is(footer, footer *, a) {
+  color: #f3f4f6 !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+}
+
+body .qf-tabs-bar button.qf-wall-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  border: 1px solid rgba(128, 128, 128, 0.4) !important;
+  background: transparent !important;
+  color: inherit !important;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.qf-wall-modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 1520;
+  padding: 16px;
+  backdrop-filter: blur(4px);
+}
+
+.qf-wall-modal-bg.open {
+  display: flex;
+}
+
+.qf-wall-modal {
+  width: min(380px, 100%);
+  padding: 20px;
+  border-radius: 16px;
+  background: #1a1b2e;
+  color: #f3f4f6;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.qf-wall-modal input[type="text"],
+.qf-wall-modal input[type="file"] {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: #252742;
+  color: #f9fafb;
+  font-size: 13px;
+}
+
+.qf-wall-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.qf-wall-actions button {
+  padding: 7px 12px !important;
+  border-radius: 8px !important;
+  cursor: pointer;
+}

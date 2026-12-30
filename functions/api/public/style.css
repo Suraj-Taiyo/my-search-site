@@ -3863,3 +3863,10 @@ body .qf-ask-dock {
   margin-top: 12px !important;
   box-sizing: border-box !important;
 }
+
+/* Incognito always overrides custom wallpaper */
+body.qf-has-wallpaper.qf-incognito,
+html:has(body.qf-has-wallpaper.qf-incognito) {
+  background-color: #111214 !important;
+  background-image: radial-gradient(circle at 50% 0%, #2b2d31 0%, #1c1e22 55%, #111214 100%) !important;
+}

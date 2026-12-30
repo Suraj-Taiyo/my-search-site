@@ -4736,3 +4736,60 @@ if (bar) {
     start();
   }
 })();
+
+/* Google-style exclusive popup manager: opening one closes any other open popup */
+(function initExclusivePopups() {
+  const POPUP_SEL = [
+    ".qf-notif-panel",
+    ".qf-notif-popup",
+    ".qf-apps-popup",
+    ".qf-apps-menu",
+    ".qf-plus-menu",
+    ".qf-theme-menu",
+    "[class*='qf-'][class*='popup']",
+    "[class*='qf-'][class*='panel']",
+    "[class*='qf-'][class*='menu']",
+  ].join(",");
+
+  function closeOtherPopups(exceptEl) {
+    document.querySelectorAll(POPUP_SEL).forEach((el) => {
+      if (exceptEl && (el === exceptEl || el.contains(exceptEl))) return;
+      if (el.offsetParent === null) return;
+      // Don't hide full-page containers or the slow loader
+      if (el.classList.contains("qf-slow-loader") || el.classList.contains("qf-toast")) return;
+      el.classList.remove("open", "show", "active");
+      el.style.display = "none";
+    });
+  }
+
+  document.addEventListener("click", (e) => {
+    const trigger = e.target.closest("button");
+    if (!trigger) return;
+    const isTrigger =
+      trigger.closest(".top-bar") ||
+      trigger.closest("header") ||
+      trigger.closest("#search-form");
+    if (!isTrigger) return;
+    // If clicking a top-bar or + button, close other floating panels first
+    setTimeout(() => {
+      const openPanels = Array.from(document.querySelectorAll(POPUP_SEL)).filter(
+        (el) =>
+          el.offsetParent !== null &&
+          !el.classList.contains("qf-slow-loader") &&
+          !el.classList.contains("qf-toast")
+      );
+      if (openPanels.length > 1) {
+        // Keep only the most recently interacted panel
+        openPanels.slice(0, -1).forEach((el) => {
+          el.classList.remove("open", "show", "active");
+          el.style.display = "none";
+        });
+      }
+    }, 20);
+  });
+
+  // Clicking outside closes open popups cleanly
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeOtherPopups(null);
+  });
+})();

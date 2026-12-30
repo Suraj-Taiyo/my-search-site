@@ -4738,89 +4738,48 @@ if (bar) {
 })();
 
 /* Google-style exclusive popup manager: opening one closes any other open popup */
-(function initExclusivePopups() {
-  const POPUP_SEL = [
-    ".qf-notif-panel",
-    ".qf-notif-popup",
-    ".qf-apps-popup",
-    ".qf-apps-menu",
-    ".qf-plus-menu",
-    ".qf-theme-menu",
-    "[class*='qf-'][class*='popup']",
-    "[class*='qf-'][class*='panel']",
-    "[class*='qf-'][class*='menu']",
-  ].join(",");
+(function initGoogleStylePopups() {
+  const CLOSE_CLASS = ['.qf-apps-popup', '.qf-theme-popup', '.qf-drawer', '.qf-drawer-backdrop'];
+  const CLOSE_DISPLAY = ['.qf-bell-popup', '.qf-plus-menu'];
 
-  function closeOtherPopups(exceptEl) {
-    document.querySelectorAll(POPUP_SEL).forEach((el) => {
-      if (exceptEl && (el === exceptEl || el.contains(exceptEl))) return;
-      if (el.offsetParent === null) return;
-      // Don't hide full-page containers or the slow loader
-      if (el.classList.contains("qf-slow-loader") || el.classList.contains("qf-toast")) return;
-      el.classList.remove("open", "show", "active");
-      el.style.display = "none";
+  function closeAllExcept(keepSel) {
+    CLOSE_CLASS.forEach((sel) => {
+      if (sel === keepSel) return;
+      document.querySelectorAll(sel).forEach((el) => el.classList.remove('open'));
     });
-  }
-
-  document.addEventListener("click", (e) => {
-    const trigger = e.target.closest("button");
-    if (!trigger) return;
-    const isTrigger =
-      trigger.closest(".top-bar") ||
-      trigger.closest("header") ||
-      trigger.closest("#search-form");
-    if (!isTrigger) return;
-    // If clicking a top-bar or + button, close other floating panels first
-    setTimeout(() => {
-      const openPanels = Array.from(document.querySelectorAll(POPUP_SEL)).filter(
-        (el) =>
-          el.offsetParent !== null &&
-          !el.classList.contains("qf-slow-loader") &&
-          !el.classList.contains("qf-toast")
-      );
-      if (openPanels.length > 1) {
-        // Keep only the most recently interacted panel
-        openPanels.slice(0, -1).forEach((el) => {
-          el.classList.remove("open", "show", "active");
-          el.style.display = "none";
-        });
-      }
-    }, 20);
-  });
-
-  // Clicking outside closes open popups cleanly
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeOtherPopups(null);
-  });
-})();
-
-(function () {
-  const POPUP_SEL = '.qf-bell-popup, [class*="qf-"][class*="popup"], [class*="qf-"][class*="menu"], #notif-panel, #apps-panel, #theme-panel, #plus-menu';
-
-  function isShown(el) {
-    return el && window.getComputedStyle(el).display !== 'none' && window.getComputedStyle(el).visibility !== 'hidden';
-  }
-
-  function closeAllExcept(keep) {
-    document.querySelectorAll(POPUP_SEL).forEach((el) => {
-      if (el !== keep && isShown(el)) {
+    CLOSE_DISPLAY.forEach((sel) => {
+      if (sel === keepSel) return;
+      document.querySelectorAll(sel).forEach((el) => {
         el.style.display = 'none';
-        el.classList.remove('open', 'show', 'active', 'is-open');
-      }
+      });
     });
   }
 
-  document.addEventListener('click', (e) => {
-    const inside = e.target.closest(POPUP_SEL);
-    if (inside) return;
-
-    setTimeout(() => {
-      const openList = Array.from(document.querySelectorAll(POPUP_SEL)).filter(isShown);
-      if (openList.length > 1) {
-        closeAllExcept(openList[openList.length - 1]);
+  // Capture phase runs BEFORE button stopPropagation() handlers
+  document.addEventListener(
+    'click',
+    (e) => {
+      const target = e.target;
+      if (target.closest('.qf-bell-btn')) {
+        closeAllExcept('.qf-bell-popup');
+      } else if (target.closest('[aria-label="Google apps"]')) {
+        closeAllExcept('.qf-apps-popup');
+      } else if (target.closest('[aria-label="Change theme"]')) {
+        closeAllExcept('.qf-theme-popup');
+      } else if (target.closest('#upload-btn, .upload-btn, .qf-plus-btn')) {
+        closeAllExcept('.qf-plus-menu');
+      } else if (target.closest('.qf-menu-btn, [aria-label*="Menu"], [aria-label*="menu"]')) {
+        closeAllExcept('.qf-drawer');
+      } else if (
+        !target.closest(
+          '.qf-bell-popup, .qf-apps-popup, .qf-theme-popup, .qf-plus-menu, .qf-drawer'
+        )
+      ) {
+        closeAllExcept(null);
       }
-    }, 10);
-  });
+    },
+    true
+  );
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') closeAllExcept(null);

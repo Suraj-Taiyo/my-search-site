@@ -2574,3 +2574,65 @@ body.qf-theme-frost #ai-box a {
     height: 82px;
   }
 }
+
+/* Unified crisp dark popups, modals, drawers & selects for new dark themes */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-notif-panel,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-notif-popup,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-apps-popup,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-apps-menu,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-plus-menu,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-history-drawer,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-drawer,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) aside,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="menu"],
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="popup"],
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="panel"],
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] {
+  background: #181426 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
+  backdrop-filter: blur(12px);
+}
+
+/* Make every label, link, heading & item inside popups/drawers bright & readable */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="menu"] *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="popup"] *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="panel"] *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] * {
+  color: #f8fafc !important;
+}
+
+/* Profile modal dropdowns, checkboxes & text inputs (no more white boxes!) */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card select,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card input:not([type="checkbox"]),
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card textarea,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] input {
+  background: #262038 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.28) !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card select option {
+  background: #181426 !important;
+  color: #f8fafc !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card label {
+  background: transparent !important;
+  color: #f1f5f9 !important;
+}
+
+/* Fix Profile modal header row & close button X */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card > div:first-child button {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+}
+
+/* Ensure crisp z-index stacking for popups */
+.qf-apps-popup, .qf-apps-menu, .qf-notif-panel, .qf-notif-popup, .qf-plus-menu,
+[class*="qf-"][class*="menu"], [class*="qf-"][class*="popup"], [class*="qf-"][class*="panel"] {
+  z-index: 9500 !important;
+}

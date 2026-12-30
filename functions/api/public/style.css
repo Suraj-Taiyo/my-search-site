@@ -2830,6 +2830,7 @@ body .qf-ai-actions button.qf-ai-act-btn.active svg {
 }
 
 /* #8 Bottom "Ask anything" Bar + Live Waveform Voice Button */
+/* #8 Bottom "Ask anything" Bar + Live Waveform Voice Button */
 .qf-ask-dock {
   position: fixed;
   left: 50%;
@@ -2939,3 +2940,81 @@ body .qf-ask-dock button.qf-wave-btn.listening {
 body.qf-has-ask-dock {
   padding-bottom: 84px;
 }
+.qf-ask-dock input {
+  flex: 1;
+  min-width: 0;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  font-size: 15px;
+  padding: 6px 4px;
+}
+
+.qf-ask-dock-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 50% !important;
+  border: none !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: transparent !important;
+  color: inherit !important;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.qf-ask-dock-btn:hover {
+  background: rgba(128, 128, 128, 0.18) !important;
+  transform: scale(1.06);
+}
+
+body .qf-ask-dock button.qf-wave-btn {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+}
+
+body .qf-ask-dock button.qf-wave-btn.listening {
+  background: #ef4444 !important;
+  animation: qfWavePulse 1.1s infinite ease-in-out;
+}
+
+@keyframes qfWavePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+}
+
+.qf-wave-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 16px;
+}
+
+.qf-wave-bars i {
+  display: block;
+  width: 2.5px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+
+.qf-wave-bars i:nth-child(2) { height: 14px; }
+.qf-wave-bars i:nth-child(3) { height: 10px; }
+.qf-wave-bars i:nth-child(4) { height: 13px; }
+
+.qf-wave-btn.listening .qf-wave-bars i {
+  animation: qfBarDance 0.7s infinite ease-in-out alternate;
+}
+.qf-wave-btn.listening .qf-wave-bars i:nth-child(2) { animation-delay: 0.15s; }
+.qf-wave-btn.listening .qf-wave-bars i:nth-child(3) { animation-delay: 0.3s; }
+.qf-wave-btn.listening .qf-wave-bars i:nth-child(4) { animation-delay: 0.45s; }
+
+@keyframes qfBarDance {
+  from { height: 5px; }
+  to { height: 16px; }
+}
+

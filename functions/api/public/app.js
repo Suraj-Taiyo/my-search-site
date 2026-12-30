@@ -4464,3 +4464,98 @@ if (bar) {
     apply();
   }
 })();
+
+
+/* Roadmap #10+: 5 Extra QuickFind Themes (Purple, Sakura, Cyber, Amber, Frost) */
+(function initExtraThemes() {
+  const EXTRA = [
+    { id: "purple", label: "Midnight Purple", dot: "linear-gradient(135deg,#7c3aed,#f472b6)" },
+    { id: "sakura", label: "Cherry Blossom", dot: "linear-gradient(135deg,#ec4899,#fde047)" },
+    { id: "cyber", label: "Cyber Neon", dot: "linear-gradient(135deg,#06b6d4,#a855f7)" },
+    { id: "amber", label: "Golden Amber", dot: "linear-gradient(135deg,#d97706,#fde047)" },
+    { id: "frost", label: "Slate Frost", dot: "linear-gradient(135deg,#38bdf8,#e2e8f0)" },
+  ];
+
+  const STORAGE_KEY = "qf-extra-theme";
+  const EXTRA_CLASSES = EXTRA.map((t) => "qf-theme-" + t.id);
+
+  function clearAllThemes() {
+    Array.from(document.body.classList).forEach((cls) => {
+      if (cls.startsWith("qf-theme-")) document.body.classList.remove(cls);
+    });
+  }
+
+  function applyExtra(id) {
+    clearAllThemes();
+    document.body.classList.add("qf-theme-" + id);
+    localStorage.setItem(STORAGE_KEY, id);
+  }
+
+  // Restore saved extra theme on load
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved && EXTRA.some((t) => t.id === saved)) {
+    applyExtra(saved);
+  }
+
+  // Clear saved extra theme whenever a built-in theme button is clicked
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn || btn.dataset.qfExtraTheme) return;
+    const text = (btn.textContent || "").toLowerCase();
+    if (["light", "dark", "ocean", "sunset", "forest"].some((k) => text.includes(k))) {
+      EXTRA_CLASSES.forEach((cls) => document.body.classList.remove(cls));
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  });
+
+  function injectButtons() {
+    // Find the existing theme menu popup (contains "Ocean" or "Sunset")
+    const candidates = Array.from(document.querySelectorAll("div"));
+    const menu = candidates.find(
+      (d) =>
+        d.children.length >= 3 &&
+        d.children.length <= 12 &&
+        !d.dataset.qfExtrasAdded &&
+        /ocean/i.test(d.textContent || "") &&
+        /sunset/i.test(d.textContent || "") &&
+        d.offsetHeight > 40 &&
+        d.offsetHeight < 520
+    );
+    if (!menu) return;
+
+    menu.dataset.qfExtrasAdded = "1";
+    const divider = document.createElement("div");
+    divider.style.cssText =
+      "height:1px;background:rgba(128,128,128,0.28);margin:6px 0;";
+    menu.appendChild(divider);
+
+    EXTRA.forEach((t) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.dataset.qfExtraTheme = t.id;
+      b.style.cssText =
+        "display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:none;border-radius:8px;background:transparent;color:inherit;font-size:13px;cursor:pointer;text-align:left;";
+
+      const dot = document.createElement("span");
+      dot.style.cssText =
+        "width:14px;height:14px;border-radius:50%;flex-shrink:0;border:1px solid rgba(255,255,255,0.4);background:" +
+        t.dot +
+        ";";
+
+      const label = document.createElement("span");
+      label.textContent = t.label;
+
+      b.appendChild(dot);
+      b.appendChild(label);
+      b.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        applyExtra(t.id);
+      });
+      menu.appendChild(b);
+    });
+  }
+
+  const obs = new MutationObserver(injectButtons);
+  obs.observe(document.body, { childList: true, subtree: true, attributes: true });
+  setTimeout(injectButtons, 500);
+})();

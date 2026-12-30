@@ -2686,3 +2686,77 @@ body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .m
 :is(#notif-panel, #apps-panel, #theme-panel, #plus-menu, #account-modal, #history-drawer) {
   z-index: 1200;
 }
+
+/* === Global Dark Subpage, Input & History Fixes (Purple, Sakura, Cyber, Amber) === */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) {
+  color: #e5e7eb !important;
+  scrollbar-color: #4f5475 #181a2b;
+}
+
+/* Force readable text inside About, Directory, Submit & Removal cards */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(main, section, article, .card, .box, .panel, .about-card, .dir-card, .directory-card, .category, .category-card, .container) {
+  background-color: rgba(24, 26, 46, 0.85) !important;
+  color: #e5e7eb !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(p, li, span, label, dd, dt, td, th, small, strong, em, h1, h2, h3, h4) {
+  color: #f3f4f6;
+}
+
+/* Fix Profile -> History white pill bars */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(
+    #account-modal li, #account-modal .history-item, #account-modal .recent-item,
+    #account-modal .saved-item, #account-modal [class*="history"] li,
+    #account-modal [class*="history"] > div, #account-modal [class*="recent"] > div,
+    .history-list li, .history-item, .recent-search-item
+  ) {
+  background: #252742 !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Fix white inputs & textareas on Submit, Removal, and everywhere else */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, option) {
+  background: #252742 !important;
+  color: #f9fafb !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  border-radius: 8px;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(input::placeholder, textarea::placeholder) {
+  color: #9ca3af !important;
+}
+
+/* Make Submit / Verify buttons readable on dark themes */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(button[type="submit"], input[type="submit"], .submit-btn, .btn-primary) {
+  background: #6366f1 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Bulletproof hidden state so Notifications closes properly */
+[hidden] {
+  display: none !important;
+}
+
+/* Dark scrollbar for sidebars & History modal */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  ::-webkit-scrollbar {
+  width: 8px;
+}
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  ::-webkit-scrollbar-track {
+  background: #181a2b;
+}
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  ::-webkit-scrollbar-thumb {
+  background: #4f5475;
+  border-radius: 4px;
+}

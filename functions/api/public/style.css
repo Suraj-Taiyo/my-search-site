@@ -2347,3 +2347,66 @@ button:focus-visible {
     transition: none !important;
   }
 }
+
+/* Fix buttons, chips & theme popup colors for Purple, Sakura, Cyber & Amber */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) button:not([type="submit"]),
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .chip-row a,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .user-chip {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) button:not([type="submit"]):hover,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .chip-row a:hover {
+  background: rgba(255, 255, 255, 0.16) !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) svg {
+  color: #f8fafc;
+}
+
+/* Theme popup / dropdown menus readable on all 4 dark new themes */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [role="menu"],
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) div:has(> button[data-qf-extra-theme]) {
+  background: #1a1625 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55) !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) div:has(> button[data-qf-extra-theme]) button {
+  background: transparent !important;
+  color: #f8fafc !important;
+  border-color: transparent !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) div:has(> button[data-qf-extra-theme]) button:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+/* Search input text & placeholder visibility */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #search-input {
+  color: #f8fafc !important;
+}
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #search-input::placeholder {
+  color: rgba(248, 250, 252, 0.6) !important;
+}
+
+/* Slate Frost (light theme) crisp dark text */
+body.qf-theme-frost button:not([type="submit"]),
+body.qf-theme-frost .chip-row a,
+body.qf-theme-frost .user-chip,
+body.qf-theme-frost div:has(> button[data-qf-extra-theme]) button {
+  background: rgba(255, 255, 255, 0.85) !important;
+  color: #0f172a !important;
+  border-color: rgba(15, 23, 42, 0.16) !important;
+}
+body.qf-theme-frost div:has(> button[data-qf-extra-theme]) {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid rgba(15, 23, 42, 0.15) !important;
+}
+body.qf-theme-frost #search-input {
+  color: #0f172a !important;
+}

@@ -6060,3 +6060,188 @@ if (bar) {
     setTimeout(() => splash.remove(), 450);
   }, 950);
 })();
+
+(function initReminders() {
+  const REM_KEY = "qf-reminders";
+
+  function loadRems() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(REM_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveRems(list) {
+    try {
+      localStorage.setItem(REM_KEY, JSON.stringify(list));
+    } catch {}
+  }
+
+  function showToast(text) {
+    const toast = document.createElement("div");
+    toast.className = "qf-rem-toast";
+    toast.textContent = `⏰ Reminder: ${text}`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 7000);
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      try {
+        new Notification("QuickFind Reminder", { body: text });
+      } catch {}
+    }
+  }
+
+  function checkDue() {
+    const now = Date.now();
+    const list = loadRems();
+    let changed = false;
+    list.forEach((r) => {
+      if (!r.fired && r.timeMs <= now) {
+        r.fired = true;
+        changed = true;
+        showToast(r.text);
+      }
+    });
+    if (changed) saveRems(list);
+  }
+
+  function setup() {
+    const bar = document.querySelector(".qf-tabs-bar");
+    if (!bar || bar.querySelector(".qf-rem-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "qf-rem-btn";
+    btn.title = "Reminders";
+    btn.textContent = "⏰ Reminders";
+    bar.appendChild(btn);
+
+    const bg = document.createElement("div");
+    bg.className = "qf-rem-modal-bg";
+    const modal = document.createElement("div");
+    modal.className = "qf-rem-modal";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "QuickFind Reminders";
+
+    const form = document.createElement("form");
+    form.style.display = "flex";
+    form.style.flexDirection = "column";
+    form.style.gap = "8px";
+
+    const textIn = document.createElement("input");
+    textIn.type = "text";
+    textIn.placeholder = "What should I remind you?";
+    textIn.maxLength = 120;
+    textIn.required = true;
+
+    const timeIn = document.createElement("input");
+    timeIn.type = "datetime-local";
+    timeIn.required = true;
+
+    const addBtn = document.createElement("button");
+    addBtn.type = "submit";
+    addBtn.textContent = "Add Reminder";
+    addBtn.style.padding = "8px 12px";
+    addBtn.style.borderRadius = "8px";
+    addBtn.style.background = "#6366f1";
+    addBtn.style.color = "#fff";
+    addBtn.style.border = "none";
+    addBtn.style.cursor = "pointer";
+
+    form.append(textIn, timeIn, addBtn);
+
+    const listEl = document.createElement("div");
+    listEl.className = "qf-rem-list";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+    closeBtn.style.alignSelf = "flex-end";
+    closeBtn.style.padding = "6px 12px";
+    closeBtn.style.borderRadius = "8px";
+    closeBtn.style.cursor = "pointer";
+
+    modal.append(heading, form, listEl, closeBtn);
+    bg.appendChild(modal);
+    document.body.appendChild(bg);
+
+    function render() {
+      listEl.innerHTML = "";
+      const list = loadRems().sort((a, b) => a.timeMs - b.timeMs);
+      if (!list.length) {
+        const empty = document.createElement("small");
+        empty.style.opacity = "0.75";
+        empty.textContent = "No reminders yet.";
+        listEl.appendChild(empty);
+        return;
+      }
+
+      list.forEach((r) => {
+        const row = document.createElement("div");
+        row.className = "qf-rem-item";
+
+        const info = document.createElement("div");
+        const name = document.createElement("div");
+        name.textContent = (r.fired ? "✓ " : "") + r.text;
+        const when = document.createElement("small");
+        when.style.opacity = "0.7";
+        when.textContent = new Date(r.timeMs).toLocaleString();
+        info.append(name, when);
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.textContent = "×";
+        rm.style.background = "transparent";
+        rm.style.border = "none";
+        rm.style.color = "inherit";
+        rm.style.fontSize = "16px";
+        rm.style.cursor = "pointer";
+        rm.addEventListener("click", () => {
+          saveRems(loadRems().filter((x) => x.id !== r.id));
+          render();
+        });
+
+        row.append(info, rm);
+        listEl.appendChild(row);
+      });
+    }
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = textIn.value.trim();
+      const timeMs = Date.parse(timeIn.value);
+      if (!text || Number.isNaN(timeMs)) return;
+
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission().catch(() => {});
+      }
+
+      const list = loadRems();
+      list.push({ id: "r" + Date.now(), text, timeMs, fired: false });
+      saveRems(list);
+      form.reset();
+      render();
+    });
+
+    btn.addEventListener("click", () => {
+      render();
+      bg.classList.add("open");
+    });
+    closeBtn.addEventListener("click", () => bg.classList.remove("open"));
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) bg.classList.remove("open");
+    });
+
+    checkDue();
+    setInterval(checkDue, 15000);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

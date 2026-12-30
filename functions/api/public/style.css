@@ -2230,3 +2230,120 @@ body.qf-theme-frost .qf-brand-mark {
   background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #818cf8 100%) !important;
   box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28) !important;
 }
+
+/* Roadmap #4: Distinct snappy micro-animations per icon & button */
+@keyframes qfPopClick {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.18); }
+  100% { transform: scale(0.96); }
+}
+
+@keyframes qfSwish {
+  0% { transform: translateX(0) rotate(0deg); }
+  35% { transform: translateX(2px) rotate(12deg); }
+  70% { transform: translateX(-1px) rotate(-8deg); }
+  100% { transform: translateX(0) rotate(0deg); }
+}
+
+@keyframes qfMicPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.14); }
+}
+
+@keyframes qfBellRing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(16deg); }
+  55% { transform: rotate(-14deg); }
+  80% { transform: rotate(7deg); }
+}
+
+/* Search button: quick pop & subtle lift */
+#search-form button[type="submit"] {
+  transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease;
+}
+#search-form button[type="submit"]:hover {
+  transform: scale(1.07);
+}
+#search-form button[type="submit"]:active {
+  animation: qfPopClick 0.22s ease forwards;
+}
+
+/* + button: smooth twist on hover/press */
+#search-form button:first-of-type {
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+#search-form button:first-of-type:hover {
+  transform: rotate(90deg) scale(1.08);
+}
+#search-form button:first-of-type:active {
+  transform: rotate(90deg) scale(0.92);
+}
+
+/* Mic button: lively pulse on hover */
+#search-form button[aria-label*="voice" i],
+#search-form button[title*="voice" i],
+#search-form button[title*="mic" i] {
+  transition: transform 0.16s ease;
+}
+#search-form button[aria-label*="voice" i]:hover,
+#search-form button[title*="voice" i]:hover,
+#search-form button[title*="mic" i]:hover {
+  animation: qfMicPulse 0.6s ease-in-out;
+}
+
+/* Top bar icon buttons (Menu, Home, Bell, Theme, 9-Dot): crisp pop & swish */
+header button,
+.top-bar button,
+button[title*="menu" i],
+button[title*="home" i],
+button[title*="theme" i],
+button[title*="apps" i] {
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+}
+header button:active,
+.top-bar button:active {
+  animation: qfPopClick 0.2s ease forwards;
+}
+button[aria-label*="notification" i]:hover,
+button[title*="notification" i]:hover,
+.qf-bell-btn:hover {
+  animation: qfBellRing 0.55s ease-in-out;
+}
+
+/* Chips & result cards: gentle lift on hover */
+.chip-row button,
+.chip-row a {
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.chip-row button:hover,
+.chip-row a:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+.chip-row button:active,
+.chip-row a:active {
+  transform: scale(0.95);
+}
+
+#results > * {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+#results > *:hover {
+  transform: translateY(-2px);
+}
+
+/* Generic click swish for any compact icon button */
+button:focus-visible {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #search-form button,
+  header button,
+  .top-bar button,
+  .chip-row button,
+  #results > * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

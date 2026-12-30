@@ -4559,3 +4559,84 @@ if (bar) {
   obs.observe(document.body, { childList: true, subtree: true, attributes: true });
   setTimeout(injectButtons, 500);
 })();
+
+/* Roadmap #5: Fun Slow-Internet Loading Indicator for /api/ requests */
+(function initSlowNetLoader() {
+  const MESSAGES = [
+    "Zooming through 1,012+ websites...",
+    "Slow net spotted — hang tight!",
+    "Gathering the best matches for you...",
+    "Almost there — waking up the pixels...",
+  ];
+
+  const box = document.createElement("div");
+  box.className = "qf-slow-loader";
+  box.setAttribute("role", "status");
+  box.setAttribute("aria-live", "polite");
+
+  const dots = document.createElement("span");
+  dots.className = "qf-loader-dots";
+  for (let i = 0; i < 3; i++) dots.appendChild(document.createElement("span"));
+
+  const msgEl = document.createElement("span");
+  msgEl.textContent = MESSAGES[0];
+
+  box.appendChild(dots);
+  box.appendChild(msgEl);
+
+  function mount() {
+    if (!box.parentNode && document.body) document.body.appendChild(box);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", mount);
+  } else {
+    mount();
+  }
+
+  let active = 0;
+  let showTimer = null;
+  let msgTimer = null;
+  let msgIdx = 0;
+
+  function isSlowNet() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (!conn || !conn.effectiveType) return false;
+    return ["slow-2g", "2g", "3g"].includes(conn.effectiveType);
+  }
+
+  function startLoader() {
+    active += 1;
+    if (active > 1) return;
+    const delay = isSlowNet() ? 200 : 700;
+    clearTimeout(showTimer);
+    showTimer = setTimeout(() => {
+      if (active <= 0) return;
+      mount();
+      msgIdx = 0;
+      msgEl.textContent = MESSAGES[0];
+      box.classList.add("show");
+      clearInterval(msgTimer);
+      msgTimer = setInterval(() => {
+        msgIdx = (msgIdx + 1) % MESSAGES.length;
+        msgEl.textContent = MESSAGES[msgIdx];
+      }, 2200);
+    }, delay);
+  }
+
+  function stopLoader() {
+    active = Math.max(0, active - 1);
+    if (active > 0) return;
+    clearTimeout(showTimer);
+    clearInterval(msgTimer);
+    box.classList.remove("show");
+  }
+
+  const origFetch = window.fetch.bind(window);
+  window.fetch = function (input, init) {
+    const urlStr = typeof input === "string" ? input : input?.url || "";
+    const isApi = urlStr.startsWith("/api/") || urlStr.includes(location.origin + "/api/");
+    if (!isApi) return origFetch(input, init);
+    startLoader();
+    return origFetch(input, init).finally(stopLoader);
+  };
+})();

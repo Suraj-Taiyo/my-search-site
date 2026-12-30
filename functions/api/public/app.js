@@ -4640,3 +4640,99 @@ if (bar) {
     return origFetch(input, init).finally(stopLoader);
   };
 })();
+
+/* Roadmap #6: Auto-show relevant image strip inside AI answers box */
+(function initAiAnswerImages() {
+  let lastQuery = "";
+  let reqCounter = 0;
+
+  function removeStrip() {
+    const old = document.querySelector(".qf-ai-img-strip");
+    if (old) old.remove();
+  }
+
+  async function loadImagesFor(query) {
+    const q = (query || "").trim();
+    if (!q || q.length < 2 || q === lastQuery) return;
+    lastQuery = q;
+
+    const myReq = ++reqCounter;
+    const aiBox = document.getElementById("ai-box");
+    const aiText = document.getElementById("ai-text");
+    if (!aiBox || !aiText) return;
+
+    removeStrip();
+
+    try {
+      const res = await fetch("/api/images?q=" + encodeURIComponent(q));
+      if (!res.ok) return;
+      const data = await res.json();
+      if (myReq !== reqCounter) return;
+
+      const list = Array.isArray(data.images) ? data.images.slice(0, 6) : [];
+      if (list.length === 0) return;
+
+      const strip = document.createElement("div");
+      strip.className = "qf-ai-img-strip";
+
+      list.forEach((item) => {
+        if (!item || !item.url) return;
+        const a = document.createElement("a");
+        a.className = "qf-ai-img-card";
+        a.href = item.pageUrl || item.url;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        a.title = item.title || q;
+
+        const img = document.createElement("img");
+        img.src = item.thumb || item.url;
+        img.alt = item.title || q;
+        img.loading = "lazy";
+        img.decoding = "async";
+        img.referrerPolicy = "no-referrer";
+        img.addEventListener("error", () => {
+          a.remove();
+          if (strip.children.length === 0) strip.remove();
+        });
+
+        a.appendChild(img);
+        strip.appendChild(a);
+      });
+
+      if (strip.children.length > 0) {
+        aiBox.insertBefore(strip, aiText);
+      }
+    } catch {
+      // Silently skip if image fetch fails
+    }
+  }
+
+  function start() {
+    const form = document.getElementById("search-form");
+    const input = document.getElementById("search-input");
+    const aiText = document.getElementById("ai-text");
+
+    if (form && input) {
+      form.addEventListener("submit", () => {
+        lastQuery = "";
+        setTimeout(() => loadImagesFor(input.value), 120);
+      });
+    }
+
+    if (aiText && input) {
+      const obs = new MutationObserver(() => {
+        const val = (input.value || "").trim();
+        if (val && aiText.textContent.trim().length > 10) {
+          loadImagesFor(val);
+        }
+      });
+      obs.observe(aiText, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", start);
+  } else {
+    start();
+  }
+})();

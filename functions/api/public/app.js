@@ -5364,3 +5364,184 @@ if (bar) {
     startObserver();
   }
 })();
+
+(function initPinnedSites() {
+  const STORAGE_KEY = "qf-pinned-sites";
+  const MAX_PINS = 12;
+
+  function loadPins() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      return Array.isArray(raw) ? raw.filter((p) => p && p.name && p.url).slice(0, MAX_PINS) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function savePins(pins) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pins.slice(0, MAX_PINS)));
+    } catch {}
+  }
+
+  function safeUrl(input) {
+    const raw = String(input || "").trim();
+    if (!raw) return null;
+    try {
+      const u = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+      if (u.protocol !== "https:" && u.protocol !== "http:") return null;
+      return u;
+    } catch {
+      return null;
+    }
+  }
+
+  function setup() {
+    if (document.querySelector(".qf-pins-row")) return;
+    const anchor =
+      document.querySelector(".chip-row") ||
+      document.querySelector("#search-form") ||
+      document.querySelector(".search-bar");
+    if (!anchor || !anchor.parentNode) return;
+
+    const row = document.createElement("div");
+    row.className = "qf-pins-row";
+    row.setAttribute("aria-label", "Pinned favorite websites");
+    anchor.parentNode.insertBefore(row, anchor.nextSibling);
+
+    // Build modal once
+    const bg = document.createElement("div");
+    bg.className = "qf-pin-modal-bg";
+    const modal = document.createElement("form");
+    modal.className = "qf-pin-modal";
+
+    const title = document.createElement("strong");
+    title.textContent = "Pin a Website";
+
+    const nameIn = document.createElement("input");
+    nameIn.type = "text";
+    nameIn.placeholder = "Name (e.g. GitHub)";
+    nameIn.maxLength = 24;
+    nameIn.required = true;
+
+    const urlIn = document.createElement("input");
+    urlIn.type = "text";
+    urlIn.placeholder = "URL (e.g. https://github.com)";
+    urlIn.required = true;
+
+    const err = document.createElement("small");
+    err.style.color = "#f87171";
+
+    const actions = document.createElement("div");
+    actions.className = "qf-pin-modal-actions";
+
+    const cancelBtn = document.createElement("button");
+    cancelBtn.type = "button";
+    cancelBtn.textContent = "Cancel";
+    cancelBtn.style.padding = "7px 12px";
+
+    const saveBtn = document.createElement("button");
+    saveBtn.type = "submit";
+    saveBtn.textContent = "Pin";
+    saveBtn.style.padding = "7px 14px";
+
+    actions.append(cancelBtn, saveBtn);
+    modal.append(title, nameIn, urlIn, err, actions);
+    bg.appendChild(modal);
+    document.body.appendChild(bg);
+
+    function closeModal() {
+      bg.classList.remove("open");
+      err.textContent = "";
+      modal.reset();
+    }
+
+    cancelBtn.addEventListener("click", closeModal);
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) closeModal();
+    });
+
+    function render() {
+      row.innerHTML = "";
+      const pins = loadPins();
+
+      pins.forEach((pin, idx) => {
+        const parsed = safeUrl(pin.url);
+        if (!parsed) return;
+
+        const a = document.createElement("a");
+        a.className = "qf-pin-item";
+        a.href = parsed.toString();
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+
+        const img = document.createElement("img");
+        img.className = "qf-pin-icon";
+        img.alt = "";
+        img.src = `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(parsed.hostname)}`;
+        img.addEventListener("error", () => {
+          img.style.display = "none";
+        });
+
+        const span = document.createElement("span");
+        span.textContent = pin.name;
+
+        const rm = document.createElement("button");
+        rm.type = "button";
+        rm.className = "qf-pin-remove";
+        rm.title = `Unpin ${pin.name}`;
+        rm.setAttribute("aria-label", `Unpin ${pin.name}`);
+        rm.textContent = "×";
+        rm.addEventListener("click", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          const next = loadPins().filter((_, i) => i !== idx);
+          savePins(next);
+          render();
+        });
+
+        a.append(img, span, rm);
+        row.appendChild(a);
+      });
+
+      if (pins.length < MAX_PINS) {
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "qf-pin-add-btn";
+        addBtn.textContent = "+ Pin site";
+        addBtn.addEventListener("click", () => {
+          bg.classList.add("open");
+          nameIn.focus();
+        });
+        row.appendChild(addBtn);
+      }
+    }
+
+    modal.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = nameIn.value.trim();
+      const parsed = safeUrl(urlIn.value);
+      if (!name || !parsed) {
+        err.textContent = "Enter a name and a valid https:// URL.";
+        return;
+      }
+      const pins = loadPins();
+      if (pins.length >= MAX_PINS) {
+        err.textContent = `Maximum ${MAX_PINS} pinned sites reached.`;
+        return;
+      }
+      pins.push({ name, url: parsed.toString() });
+      savePins(pins);
+      closeModal();
+      render();
+    });
+
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

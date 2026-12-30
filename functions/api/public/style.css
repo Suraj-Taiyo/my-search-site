@@ -2694,16 +2694,36 @@ body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .m
 }
 
 /* Force readable text inside About, Directory, Submit & Removal cards */
+/* Only style actual cards — NOT main, section, or .container */
 :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(main, section, article, .card, .box, .panel, .about-card, .dir-card, .directory-card, .category, .category-card, .container) {
+  :is(.card, .box, .panel, .about-card, .dir-card, .directory-card, .category, .category-card) {
   background-color: rgba(24, 26, 46, 0.85) !important;
   color: #e5e7eb !important;
   border-color: rgba(255, 255, 255, 0.14) !important;
 }
 
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(p, li, span, label, dd, dt, td, th, small, strong, em, h1, h2, h3, h4) {
-  color: #f3f4f6;
+/* Give the left Menu / History drawer clean padding so Home & Menu icons never hide text */
+:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) {
+  padding-top: 64px !important;
+  padding-left: 16px !important;
+  padding-right: 16px !important;
+  box-sizing: border-box !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+}
+
+:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) li,
+:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) a,
+:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) div {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+}
+
+/* Keep the QuickFind homepage visible (dimmed) behind the open Menu drawer */
+:is(.drawer-backdrop, .sidebar-backdrop, .menu-backdrop, #drawer-backdrop, .overlay) {
+  background: rgba(0, 0, 0, 0.35) !important;
 }
 
 /* Fix Profile -> History white pill bars */

@@ -7,6 +7,29 @@
   <title>Admin — QuickFind</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="/style.css" />
+  <style>
+  :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) {
+    color: #f3f4f6 !important;
+  }
+  :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+    :is(h1, h2, h3, h4, p, span, label, li, td, th, div, small, strong) {
+    color: #f3f4f6 !important;
+  }
+  :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+    :is(.card, .panel, .box, table, tr, td, th) {
+    background: rgba(24, 26, 46, 0.88) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+  }
+  :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+    :is(input, select, textarea) {
+    background: #252742 !important;
+    color: #f9fafb !important;
+    border: 1px solid rgba(255, 255, 255, 0.24) !important;
+  }
+  :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) a {
+    color: #a5b4fc !important;
+  }
+</style>
 </head>
 <body>
   <main class="container">

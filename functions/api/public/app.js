@@ -3076,21 +3076,10 @@ form.addEventListener("submit", (e) => {
     window.location.href = "/";
   }
 
-  // 1. Make the big QuickFind logo clickable
   const logo = document.querySelector(".logo");
-  if (logo && logo.dataset.qfHomeLink !== "1") {
-    logo.dataset.qfHomeLink = "1";
-    logo.style.cursor = "pointer";
-    logo.title = "Go to QuickFind Home";
-    logo.setAttribute("role", "link");
-    logo.setAttribute("tabindex", "0");
-    logo.addEventListener("click", goHome);
-    logo.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        goHome();
-      }
-    });
+  if (logo) {
+    logo.style.cursor = "default";
+  }
   }
 
   // 2. Add a crisp Home button right beside the top-left ☰ menu button

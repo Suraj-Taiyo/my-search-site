@@ -255,7 +255,7 @@ async function findExactMatchingPageIds(env, host) {
   return ids;
 }
 
-async function deletePagesAndUpdateStatus(env, pageIds, requestId, newStatus, markVerified = false) {
+async function deletePagesAndUpdateStatus(env, pageIds, requestId, newStatus, markVerified = false, host = "") {
   const stmts = [];
   for (let i = 0; i < pageIds.length; i += 50) {
     const chunk = pageIds.slice(i, i + 50);
@@ -281,6 +281,13 @@ stmts.push(
       `INSERT OR REPLACE INTO blacklist (host, reason) VALUES (?, ?)`
     ).bind(bareHostname(host), newStatus)
   );
+  if (host) {
+    stmts.push(
+      env.DB.prepare(
+        `INSERT OR REPLACE INTO blacklist (host, reason) VALUES (?, ?)`
+      ).bind(bareHostname(host), newStatus)
+    );
+  }
   await env.DB.batch(stmts);
   return pageIds.length;
 }
@@ -446,7 +453,7 @@ export async function onRequestPost({ request, env }) {
       }
 
       const pageIds = await findExactMatchingPageIds(env, row.host);
-      const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "auto_removed", true);
+      const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "auto_removed", true, row.host);
 
       return json({
         ok: true,
@@ -485,7 +492,7 @@ export async function onRequestPost({ request, env }) {
 
     if (action === "admin_approve") {
       const pageIds = await findExactMatchingPageIds(env, row.host);
-      const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "removed", false);
+      const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "removed", false, row.host);
       return json({ ok: true, removedCount, message: "Website removed from QuickFind." });
     }
 

@@ -5228,3 +5228,90 @@ if (bar) {
     startObserver();
   }
 })();
+
+(function initAiSpeakButton() {
+  const LANG_TO_BCP47 = {
+    English: "en-IN",
+    Hindi: "hi-IN",
+    Hinglish: "en-IN",
+    Bengali: "bn-IN",
+    Tamil: "ta-IN",
+    Spanish: "es-ES",
+  };
+
+  function getAnswerText(aiBox) {
+    const clone = aiBox.cloneNode(true);
+    clone
+      .querySelectorAll(".qf-ai-prefs, .qf-ai-actions, .qf-ai-img-strip, .qf-ai-more-menu, .qf-ask-dock")
+      .forEach((el) => el.remove());
+    return (clone.innerText || clone.textContent || "").trim();
+  }
+
+  function attachSpeak(aiBox) {
+    const prefs = aiBox.querySelector(".qf-ai-prefs");
+    if (!prefs || prefs.querySelector(".qf-tts-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "qf-tts-btn";
+    btn.title = "Listen to this answer";
+    btn.setAttribute("aria-label", "Speak answer aloud");
+    btn.textContent = "🔊 Listen";
+
+    const resetBtn = () => {
+      btn.classList.remove("speaking");
+      btn.textContent = "🔊 Listen";
+    };
+
+    btn.addEventListener("click", () => {
+      if (!("speechSynthesis" in window)) {
+        btn.textContent = "Not supported";
+        setTimeout(resetBtn, 2000);
+        return;
+      }
+
+      if (btn.classList.contains("speaking") || window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        if (btn.classList.contains("speaking")) {
+          resetBtn();
+          return;
+        }
+      }
+
+      const text = getAnswerText(aiBox);
+      if (!text) return;
+
+      const savedLang = localStorage.getItem("qf-ai-lang") || "English";
+      const targetCode = LANG_TO_BCP47[savedLang] || "en-IN";
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = targetCode;
+
+      const voices = window.speechSynthesis.getVoices() || [];
+      const exact = voices.find((v) => v.lang.toLowerCase() === targetCode.toLowerCase());
+      const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(targetCode.split("-")[0].toLowerCase()));
+      if (exact || prefix) utter.voice = exact || prefix;
+
+      utter.onend = resetBtn;
+      utter.onerror = resetBtn;
+
+      btn.classList.add("speaking");
+      btn.textContent = "⏹ Stop";
+      window.speechSynthesis.speak(utter);
+    });
+
+    prefs.prepend(btn);
+  }
+
+  function startObserver() {
+    const aiBox = document.getElementById("ai-box") || document.querySelector(".ai-box");
+    if (!aiBox) return;
+    attachSpeak(aiBox);
+    new MutationObserver(() => attachSpeak(aiBox)).observe(aiBox, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startObserver);
+  } else {
+    startObserver();
+  }
+})();

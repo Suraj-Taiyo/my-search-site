@@ -3361,3 +3361,59 @@ body .qf-tabs-bar button.qf-tab-add {
   border-radius: 8px !important;
   cursor: pointer !important;
 }
+
+/* #14 Browser-Style Incognito Mode */
+body.qf-incognito,
+html:has(body.qf-incognito) {
+  background: radial-gradient(circle at 50% 0%, #2b2d31 0%, #1c1e22 55%, #111214 100%) !important;
+  color: #e5e7eb !important;
+}
+
+body.qf-incognito .qf-incog-banner {
+  max-width: 720px;
+  margin: 8px auto 6px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #e5e7eb;
+  font-size: 12.5px;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+body .qf-tabs-bar button.qf-incog-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 4px 10px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  border: 1px solid rgba(128, 128, 128, 0.4) !important;
+  background: transparent !important;
+  color: inherit !important;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+body .qf-tabs-bar button.qf-incog-btn.active {
+  background: #f3f4f6 !important;
+  color: #111827 !important;
+  border-color: #f3f4f6 !important;
+  font-weight: 600;
+}
+
+body.qf-incognito :is(.search-bar, .ai-box, .results > *, .modal-card, .qf-ask-dock) {
+  background: rgba(38, 40, 46, 0.92) !important;
+  color: #f3f4f6 !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+body.qf-incognito :is(footer, footer *, a) {
+  color: #d1d5db !important;
+}

@@ -5475,13 +5475,21 @@ if (bar) {
         a.target = "_blank";
         a.rel = "noopener noreferrer";
 
+        const circle = document.createElement("div");
+        circle.className = "qf-pin-circle";
+
         const img = document.createElement("img");
-        img.className = "qf-pin-icon";
         img.alt = "";
-        img.src = `https://www.google.com/s2/favicons?sz=32&domain=${encodeURIComponent(parsed.hostname)}`;
+        img.src = `https://www.google.com/s2/favicons?sz=64&domain=${encodeURIComponent(parsed.hostname)}`;
         img.addEventListener("error", () => {
-          img.style.display = "none";
+          if (!img.dataset.triedDdg) {
+            img.dataset.triedDdg = "1";
+            img.src = `https://icons.duckduckgo.com/ip3/${encodeURIComponent(parsed.hostname)}.ico`;
+          } else {
+            circle.textContent = pin.name.charAt(0).toUpperCase();
+          }
         });
+        circle.appendChild(img);
 
         const span = document.createElement("span");
         span.textContent = pin.name;
@@ -5500,7 +5508,7 @@ if (bar) {
           render();
         });
 
-        a.append(img, span, rm);
+        a.append(circle, span, rm);
         row.appendChild(a);
       });
 
@@ -5508,7 +5516,7 @@ if (bar) {
         const addBtn = document.createElement("button");
         addBtn.type = "button";
         addBtn.className = "qf-pin-add-btn";
-        addBtn.textContent = "+ Pin site";
+        addBtn.textContent = "Pin site";
         addBtn.addEventListener("click", () => {
           bg.classList.add("open");
           nameIn.focus();

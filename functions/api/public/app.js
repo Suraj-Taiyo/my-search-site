@@ -5230,6 +5230,7 @@ if (bar) {
 })();
 
 (function initAiSpeakButton() {
+  const VOICE_KEY = "qf-ai-voice";
   const LANG_TO_BCP47 = {
     English: "en-IN",
     Hindi: "hi-IN",
@@ -5247,6 +5248,37 @@ if (bar) {
     return (clone.innerText || clone.textContent || "").trim();
   }
 
+  function populateVoices(sel) {
+    if (!("speechSynthesis" in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    if (!voices.length) return;
+
+    const saved = localStorage.getItem(VOICE_KEY) || "";
+    const savedLang = localStorage.getItem("qf-ai-lang") || "English";
+    const langPrefix = (LANG_TO_BCP47[savedLang] || "en-IN").split("-")[0].toLowerCase();
+
+    // Show matching language voices first, then the rest
+    const sorted = [...voices].sort((a, b) => {
+      const aMatch = a.lang.toLowerCase().startsWith(langPrefix) ? 0 : 1;
+      const bMatch = b.lang.toLowerCase().startsWith(langPrefix) ? 0 : 1;
+      return aMatch - bMatch || a.name.localeCompare(b.name);
+    });
+
+    sel.innerHTML = "";
+    const autoOpt = document.createElement("option");
+    autoOpt.value = "";
+    autoOpt.textContent = "Voice: Auto";
+    sel.appendChild(autoOpt);
+
+    sorted.slice(0, 25).forEach((v) => {
+      const opt = document.createElement("option");
+      opt.value = v.name;
+      opt.textContent = `${v.name.replace(/Microsoft |Google /g, "")} (${v.lang})`;
+      if (v.name === saved) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
   function attachSpeak(aiBox) {
     const prefs = aiBox.querySelector(".qf-ai-prefs");
     if (!prefs || prefs.querySelector(".qf-tts-btn")) return;
@@ -5257,6 +5289,20 @@ if (bar) {
     btn.title = "Listen to this answer";
     btn.setAttribute("aria-label", "Speak answer aloud");
     btn.textContent = "🔊 Listen";
+
+    const voiceSel = document.createElement("select");
+    voiceSel.title = "Choose reading voice";
+    voiceSel.setAttribute("aria-label", "Choose reading voice");
+    voiceSel.style.maxWidth = "165px";
+    populateVoices(voiceSel);
+
+    voiceSel.addEventListener("change", () => {
+      localStorage.setItem(VOICE_KEY, voiceSel.value);
+    });
+
+    if ("speechSynthesis" in window) {
+      window.speechSynthesis.addEventListener("voiceschanged", () => populateVoices(voiceSel));
+    }
 
     const resetBtn = () => {
       btn.classList.remove("speaking");
@@ -5287,9 +5333,11 @@ if (bar) {
       utter.lang = targetCode;
 
       const voices = window.speechSynthesis.getVoices() || [];
+      const chosenName = localStorage.getItem(VOICE_KEY) || "";
+      const chosen = chosenName ? voices.find((v) => v.name === chosenName) : null;
       const exact = voices.find((v) => v.lang.toLowerCase() === targetCode.toLowerCase());
       const prefix = voices.find((v) => v.lang.toLowerCase().startsWith(targetCode.split("-")[0].toLowerCase()));
-      if (exact || prefix) utter.voice = exact || prefix;
+      if (chosen || exact || prefix) utter.voice = chosen || exact || prefix;
 
       utter.onend = resetBtn;
       utter.onerror = resetBtn;
@@ -5299,6 +5347,7 @@ if (bar) {
       window.speechSynthesis.speak(utter);
     });
 
+    prefs.prepend(voiceSel);
     prefs.prepend(btn);
   }
 

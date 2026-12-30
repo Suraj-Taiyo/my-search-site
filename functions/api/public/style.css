@@ -3058,3 +3058,24 @@ body .qf-ai-prefs button.qf-tts-btn.speaking {
   background: rgba(239, 68, 68, 0.22) !important;
   border-color: rgba(239, 68, 68, 0.5) !important;
 }
+
+/* Admin page readable text & cards across all dark themes */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(#admin-login-box, #admin-dashboard .ai-box, #admin-pending-list > *, #admin-activity-list > *) {
+  background: rgba(24, 26, 46, 0.9) !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(#admin-login-box, #admin-dashboard, .tagline, .ai-header, .ai-text, .ai-note, #admin-pending-list, #admin-activity-list)
+  :is(h1, h2, h3, p, span, label, li, div, small, strong, button) {
+  color: #f3f4f6 !important;
+}
+
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  #admin-key-input {
+  background: #252742 !important;
+  color: #f9fafb !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+}

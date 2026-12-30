@@ -3501,3 +3501,60 @@ body .qf-tabs-bar button.qf-wall-btn {
   border-radius: 8px !important;
   cursor: pointer;
 }
+
+/* #16 Custom QuickFind Splash Open Animation */
+.qf-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: radial-gradient(circle at 50% 35%, #2b235a 0%, #121024 65%, #090812 100%);
+  color: #f8fafc;
+  opacity: 1;
+  transition: opacity 0.4s ease, visibility 0.4s ease;
+}
+
+.qf-splash.hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.qf-splash-logo {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #6366f1, #22d3ee);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12px 34px rgba(99, 102, 241, 0.55);
+  animation: qfSplashPop 0.65s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.qf-splash-title {
+  font-size: 26px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  opacity: 0;
+  animation: qfSplashFadeUp 0.5s ease 0.15s forwards;
+}
+
+@keyframes qfSplashPop {
+  0% { transform: scale(0.65); opacity: 0; }
+  70% { transform: scale(1.06); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes qfSplashFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qf-splash { display: none !important; }
+}

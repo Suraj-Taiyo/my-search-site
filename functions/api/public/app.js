@@ -6245,3 +6245,157 @@ if (bar) {
     setup();
   }
 })();
+
+(function initOfflineSparkCatcher() {
+  const BEST_KEY = "qf-spark-best";
+  let overlay = null;
+  let rafId = null;
+
+  function buildOverlay() {
+    if (overlay) return overlay;
+    overlay = document.createElement("div");
+    overlay.className = "qf-offline-overlay";
+
+    const title = document.createElement("h2");
+    title.textContent = "You're Offline";
+    title.style.margin = "0";
+
+    const sub = document.createElement("p");
+    sub.textContent = "QuickFind will reconnect automatically. Catch the sparks while you wait!";
+    sub.style.margin = "0";
+    sub.style.fontSize = "13.5px";
+    sub.style.opacity = "0.82";
+
+    const hud = document.createElement("div");
+    hud.className = "qf-offline-hud";
+    const scoreEl = document.createElement("span");
+    const bestEl = document.createElement("span");
+    hud.append(scoreEl, bestEl);
+
+    const canvas = document.createElement("canvas");
+    canvas.className = "qf-offline-canvas";
+    canvas.width = 360;
+    canvas.height = 240;
+    const ctx = canvas.getContext("2d");
+
+    const retryBtn = document.createElement("button");
+    retryBtn.type = "button";
+    retryBtn.textContent = "Try Reconnect";
+    retryBtn.style.padding = "8px 16px";
+    retryBtn.style.borderRadius = "999px";
+    retryBtn.style.background = "#6366f1";
+    retryBtn.style.color = "#ffffff";
+    retryBtn.style.border = "none";
+    retryBtn.style.cursor = "pointer";
+    retryBtn.addEventListener("click", () => {
+      if (navigator.onLine) closeOffline();
+      else window.location.reload();
+    });
+
+    overlay.append(title, sub, hud, canvas, retryBtn);
+    document.body.appendChild(overlay);
+
+    let paddleX = 180;
+    let score = 0;
+    let best = Number(localStorage.getItem(BEST_KEY) || 0);
+    let sparks = [];
+    let spawnTimer = 0;
+
+    function updateHud() {
+      scoreEl.textContent = `Score: ${score}`;
+      bestEl.textContent = `Best: ${best}`;
+    }
+
+    function moveToClientX(clientX) {
+      const rect = canvas.getBoundingClientRect();
+      const rel = (clientX - rect.left) / rect.width;
+      paddleX = Math.max(30, Math.min(330, rel * 360));
+    }
+
+    canvas.addEventListener("pointermove", (e) => moveToClientX(e.clientX));
+    canvas.addEventListener("pointerdown", (e) => moveToClientX(e.clientX));
+    window.addEventListener("keydown", (e) => {
+      if (!overlay.classList.contains("open")) return;
+      if (e.key === "ArrowLeft") paddleX = Math.max(30, paddleX - 22);
+      if (e.key === "ArrowRight") paddleX = Math.min(330, paddleX + 22);
+    });
+
+    function loop() {
+      if (!overlay.classList.contains("open")) return;
+      ctx.clearRect(0, 0, 360, 240);
+
+      spawnTimer++;
+      if (spawnTimer > 38) {
+        spawnTimer = 0;
+        sparks.push({
+          x: 20 + Math.random() * 320,
+          y: -10,
+          vy: 2.1 + Math.random() * 1.4,
+          r: 7,
+        });
+      }
+
+      // Draw sparks
+      for (let i = sparks.length - 1; i >= 0; i--) {
+        const s = sparks[i];
+        s.y += s.vy;
+
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = "#22d3ee";
+        ctx.fill();
+
+        if (s.y >= 204 && s.y <= 226 && Math.abs(s.x - paddleX) < 34) {
+          score++;
+          if (score > best) {
+            best = score;
+            try { localStorage.setItem(BEST_KEY, String(best)); } catch {}
+          }
+          updateHud();
+          sparks.splice(i, 1);
+        } else if (s.y > 250) {
+          sparks.splice(i, 1);
+        }
+      }
+
+      // Draw catcher paddle
+      ctx.fillStyle = "#a78bfa";
+      ctx.beginPath();
+      ctx.roundRect(paddleX - 28, 212, 56, 10, 5);
+      ctx.fill();
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    overlay._startGame = () => {
+      score = 0;
+      sparks = [];
+      updateHud();
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(loop);
+    };
+
+    return overlay;
+  }
+
+  function openOffline() {
+    const el = buildOverlay();
+    el.classList.add("open");
+    el._startGame();
+  }
+
+  function closeOffline() {
+    if (overlay) overlay.classList.remove("open");
+    if (rafId) cancelAnimationFrame(rafId);
+  }
+
+  window.addEventListener("offline", openOffline);
+  window.addEventListener("online", closeOffline);
+  if (!navigator.onLine) {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", openOffline);
+    } else {
+      openOffline();
+    }
+  }
+})();

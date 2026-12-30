@@ -4305,6 +4305,13 @@ if (bar) {
     const wrap = document.createElement("span");
     wrap.className = "qf-brand-mark";
     wrap.title = "QuickFind Mood: " + mood.name;
+    const animMap = {
+      "Sleepy Midnight": "daze", "Dreamy Rest": "daze", "Evening Chill": "daze", "Cozy Reader": "daze",
+      "Happy Search": "bounce", "Bright Energy": "bounce", "Sunny Vibe": "bounce", "Playful Grin": "bounce", "Morning Smile": "bounce",
+      "Curious Wink": "tilt", "Deep Thinker": "tilt", "Wonder Mode": "tilt", "Starry Night": "tilt",
+      "Sunrise Spark": "pulse", "Early Bird": "pulse", "Ready to Learn": "pulse", "Golden Hour": "pulse",
+    };
+    wrap.dataset.anim = animMap[mood.name] || "float";
     wrap.setAttribute("aria-hidden", "true");
 
     const svg = svgEl("svg", { viewBox: "0 0 28 28", fill: "none" });

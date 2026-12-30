@@ -1,10 +1,11 @@
-const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours (QF-02)
-const STALE_DAYS = 7; // Cleanup abandoned unverified/expired rows (QF-06)
-const MAX_REDIRECTS = 2; // QF-01
-const MAX_WELL_KNOWN_BYTES = 4 * 1024; // 4 KB (QF-11)
-const MAX_HTML_BYTES = 128 * 1024; // 128 KB (QF-11)
+const TOKEN_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+const STALE_DAYS = 7;
+const MAX_REDIRECTS = 2;
+const MAX_WELL_KNOWN_BYTES = 4 * 1024; // 4 KB
+const MAX_HTML_BYTES = 128 * 1024; // 128 KB
+const MAX_BODY_BYTES = 8 * 1024; // 8 KB (QF-16)
 
-// Lightweight per-isolate rate limiter (QF-03, free-tier safe)
+// Best-effort per-isolate rate limiter (free-tier layer; pair with Cloudflare WAF rule if needed)
 const ipBuckets = new Map();
 function isRateLimited(bucketKey, maxHits, windowMs) {
   const now = Date.now();
@@ -44,14 +45,12 @@ function bareHostname(hostname) {
     .replace(/^www\./, "");
 }
 
-// Strict hostname blocking (QF-01, QF-10)
 function isBlockedHost(hostname) {
   const h = String(hostname || "").toLowerCase().replace(/\.$/, "");
   if (!h || !h.includes(".") || h.includes("..")) return true;
   if (h === "localhost" || h.endsWith(".local") || h.endsWith(".internal") || h.endsWith(".localhost")) {
     return true;
   }
-  // Reject IPv4, IPv6, decimal/hex/octal IP-like hosts
   if (/^[\d.]+$/.test(h)) return true;
   if (/^0x[0-9a-f]+$/i.test(h)) return true;
   if (h.includes(":") || h.includes("[") || h.includes("]")) return true;
@@ -59,7 +58,6 @@ function isBlockedHost(hostname) {
   return false;
 }
 
-// Strict URL parser (QF-10)
 function parseSafeHttpsUrl(rawInput) {
   const raw = String(rawInput || "").trim();
   if (!raw || raw.length > 500) return null;
@@ -85,7 +83,6 @@ function makeToken() {
   return "qf-verify=" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-// Constant-time secret comparison (QF-04)
 function safeEqual(a, b) {
   const s1 = String(a || "");
   const s2 = String(b || "");
@@ -102,15 +99,15 @@ function hasAdminAccess(request, env) {
   return Boolean(env.ADMIN_KEY && key && safeEqual(key, env.ADMIN_KEY));
 }
 
+// Fail-closed token expiry check (QF-14)
 function isTokenExpired(createdAt) {
-  if (!createdAt) return false;
-  const iso = String(createdAt).includes("T") ? String(createdAt) : `${createdAt.replace(" ", "T")}Z`;
+  if (!createdAt || typeof createdAt !== "string") return true;
+  const iso = createdAt.includes("T") ? createdAt : `${createdAt.replace(" ", "T")}Z`;
   const ts = Date.parse(iso);
-  if (Number.isNaN(ts)) return false;
+  if (Number.isNaN(ts)) return true;
   return Date.now() - ts > TOKEN_TTL_MS;
 }
 
-// Manual redirect validation to prevent SSRF (QF-01)
 async function fetchSafeWithRedirects(startUrl, allowedBareHost, ms = 6000) {
   let currentUrl = startUrl;
 
@@ -151,11 +148,9 @@ async function fetchSafeWithRedirects(startUrl, allowedBareHost, ms = 6000) {
   return null;
 }
 
-// Streaming byte limit reader (QF-11)
+// Strict bounded streaming reader with no unbounded res.text() fallback (QF-15)
 async function readTextWithLimit(res, maxBytes) {
-  if (!res.body || !res.body.getReader) {
-    return (await res.text()).slice(0, maxBytes);
-  }
+  if (!res.body || typeof res.body.getReader !== "function") return "";
   const reader = res.body.getReader();
   const chunks = [];
   let total = 0;
@@ -167,15 +162,20 @@ async function readTextWithLimit(res, maxBytes) {
       if (value.byteLength > remaining) {
         chunks.push(value.subarray(0, remaining));
         total += remaining;
-        await reader.cancel();
+        await reader.cancel().catch(() => {});
         break;
       }
       chunks.push(value);
       total += value.byteLength;
     }
   } catch {
-    // Ignore stream cancel errors after cap is reached
+    return "";
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {}
   }
+
   const merged = new Uint8Array(total);
   let offset = 0;
   for (const c of chunks) {
@@ -185,10 +185,27 @@ async function readTextWithLimit(res, maxBytes) {
   return new TextDecoder("utf-8", { fatal: false }).decode(merged);
 }
 
+// Exact token matching for both file and HTML <meta> tag (QF-17)
+function hasExactMetaToken(html, token) {
+  const headEnd = html.toLowerCase().indexOf("</head>");
+  const head = headEnd > 0 ? html.slice(0, headEnd) : html.slice(0, 20000);
+  const metaTags = head.match(/<meta\b[^>]*>/gi) || [];
+  for (const tag of metaTags) {
+    const nameMatch = tag.match(/\bname\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const contentMatch = tag.match(/\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const name = (nameMatch?.[1] ?? nameMatch?.[2] ?? nameMatch?.[3] ?? "").trim().toLowerCase();
+    const content = (contentMatch?.[1] ?? contentMatch?.[2] ?? contentMatch?.[3] ?? "").trim();
+    if (name === "quickfind-verify" && safeEqual(content, token)) {
+      return true;
+    }
+  }
+  return false;
+}
+
 async function verifyOwnership(host, token) {
   const allowedBareHost = bareHostname(host);
 
-  // Method 1: /.well-known/quickfind-verify.txt
+  // Method 1: exact line match in /.well-known/quickfind-verify.txt
   try {
     const res = await fetchSafeWithRedirects(
       `https://${host}/.well-known/quickfind-verify.txt`,
@@ -196,18 +213,19 @@ async function verifyOwnership(host, token) {
     );
     if (res && res.ok) {
       const txt = await readTextWithLimit(res, MAX_WELL_KNOWN_BYTES);
-      if (txt.includes(token)) return { verified: true, method: "well-known file" };
+      const lines = txt.split(/\r?\n/).map((line) => line.trim());
+      if (lines.some((line) => safeEqual(line, token))) {
+        return { verified: true, method: "well-known file" };
+      }
     }
   } catch {}
 
-  // Method 2: <meta name="quickfind-verify" content="qf-verify=..."> in homepage <head>
+  // Method 2: exact <meta name="quickfind-verify" content="..."> match
   try {
     const res = await fetchSafeWithRedirects(`https://${host}/`, allowedBareHost);
     if (res && res.ok) {
       const html = await readTextWithLimit(res, MAX_HTML_BYTES);
-      const headEnd = html.toLowerCase().indexOf("</head>");
-      const head = headEnd > 0 ? html.slice(0, headEnd) : html.slice(0, 20000);
-      if (head.includes("quickfind-verify") && head.includes(token)) {
+      if (hasExactMetaToken(html, token)) {
         return { verified: true, method: "meta tag" };
       }
     }
@@ -216,7 +234,6 @@ async function verifyOwnership(host, token) {
   return { verified: false, method: null };
 }
 
-// Exact hostname matching so lookalike domains are never deleted (QF-05)
 async function findExactMatchingPageIds(env, host) {
   const targetBare = bareHostname(host);
   const { results } = await env.DB.prepare(
@@ -230,27 +247,20 @@ async function findExactMatchingPageIds(env, host) {
   for (const row of results || []) {
     try {
       const parsed = new URL(row.url);
-      const rowBare = bareHostname(parsed.hostname);
-      if (rowBare === targetBare) {
+      if (bareHostname(parsed.hostname) === targetBare) {
         ids.push(row.id);
       }
-    } catch {
-      // Skip malformed URLs
-    }
+    } catch {}
   }
   return ids;
 }
 
-// Atomic deletion + status update using D1 batch (QF-09)
 async function deletePagesAndUpdateStatus(env, pageIds, requestId, newStatus, markVerified = false) {
   const stmts = [];
-  if (pageIds.length > 0) {
-    // Delete in chunks of 50 to stay well under D1 bind parameter limits
-    for (let i = 0; i < pageIds.length; i += 50) {
-      const chunk = pageIds.slice(i, i + 50);
-      const placeholders = chunk.map(() => "?").join(",");
-      stmts.push(env.DB.prepare(`DELETE FROM pages WHERE id IN (${placeholders})`).bind(...chunk));
-    }
+  for (let i = 0; i < pageIds.length; i += 50) {
+    const chunk = pageIds.slice(i, i + 50);
+    const placeholders = chunk.map(() => "?").join(",");
+    stmts.push(env.DB.prepare(`DELETE FROM pages WHERE id IN (${placeholders})`).bind(...chunk));
   }
 
   if (markVerified) {
@@ -271,6 +281,22 @@ async function deletePagesAndUpdateStatus(env, pageIds, requestId, newStatus, ma
   return pageIds.length;
 }
 
+async function parseRequestJson(request) {
+  const contentType = (request.headers.get("content-type") || "").toLowerCase();
+  if (!contentType.includes("application/json")) return null;
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_BODY_BYTES) return null;
+  const raw = await readTextWithLimit(request, MAX_BODY_BYTES);
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequestGet({ request, env }) {
   if (!hasAdminAccess(request, env)) {
     return json({ ok: false, error: "Unauthorized" }, 401);
@@ -286,11 +312,9 @@ export async function onRequestGet({ request, env }) {
 }
 
 export async function onRequestPost({ request, env }) {
-  let body;
-  try {
-    body = await request.json();
-  } catch {
-    return json({ ok: false, error: "Invalid JSON body" }, 400);
+  const body = await parseRequestJson(request);
+  if (!body) {
+    return json({ ok: false, error: "Invalid JSON request body." }, 400);
   }
 
   const action = String(body.action || "").trim();
@@ -303,7 +327,10 @@ export async function onRequestPost({ request, env }) {
 
     const parsed = parseSafeHttpsUrl(body.url);
     if (!parsed) {
-      return json({ ok: false, error: "Only public https:// websites (without custom ports or credentials) are supported." }, 400);
+      return json(
+        { ok: false, error: "Only public https:// websites (without custom ports or credentials) are supported." },
+        400
+      );
     }
 
     const reason = String(body.reason || "").trim().slice(0, 400);
@@ -311,7 +338,7 @@ export async function onRequestPost({ request, env }) {
     const bare = bareHostname(host);
     const cleanUrl = `https://${host}`;
 
-    // Opportunistic cleanup of old abandoned rows (QF-06)
+    // Opportunistic cleanup of old abandoned rows
     try {
       await env.DB.prepare(
         `DELETE FROM removal_requests
@@ -322,23 +349,21 @@ export async function onRequestPost({ request, env }) {
         .run();
     } catch {}
 
-    // Duplicate-request protection: reuse active unverified token for same domain (QF-07)
-    const existing = await env.DB.prepare(
-      `SELECT id, host, token, created_at FROM removal_requests
-       WHERE status = 'unverified' AND (lower(host) = ? OR lower(host) = ?)
-       ORDER BY id DESC LIMIT 1`
+    // D1-backed per-domain cooldown: never expose another requester's token (QF-19)
+    const recentCount = await env.DB.prepare(
+      `SELECT COUNT(*) AS cnt FROM removal_requests
+       WHERE status IN ('unverified', 'verifying')
+       AND (lower(host) = ? OR lower(host) = ?)
+       AND created_at > datetime('now', '-1 hour')`
     )
       .bind(bare, `www.${bare}`)
       .first();
 
-    if (existing && !isTokenExpired(existing.created_at)) {
-      return json({
-        ok: true,
-        id: existing.id,
-        host: existing.host,
-        token: existing.token,
-        reused: true,
-      });
+    if ((recentCount?.cnt || 0) >= 3) {
+      return json(
+        { ok: false, error: "Too many recent requests for this domain. Please wait an hour and try again." },
+        429
+      );
     }
 
     const token = makeToken();
@@ -378,38 +403,60 @@ export async function onRequestPost({ request, env }) {
       return json({ ok: true, verified: true, message: "This website has already been removed." });
     }
     if (row.status !== "unverified") {
-      return json({ ok: false, error: "This request is already closed." }, 400);
+      return json({ ok: false, error: "This request is already being processed or closed." }, 409);
     }
 
-    // Token expiry check (QF-02)
     if (isTokenExpired(row.created_at)) {
-      await env.DB.prepare(`UPDATE removal_requests SET status = 'expired' WHERE id = ?`).bind(id).run();
+      await env.DB.prepare(`UPDATE removal_requests SET status = 'expired' WHERE id = ? AND status = 'unverified'`)
+        .bind(id)
+        .run();
       return json(
         { ok: false, expired: true, error: "This verification code expired (24h limit). Please start a new request." },
         400
       );
     }
 
-    const check = await verifyOwnership(row.host, row.token);
-    if (!check.verified) {
-      return json({
-        ok: false,
-        verified: false,
-        error:
-          "Verification code not found yet. Make sure the meta tag or /.well-known/quickfind-verify.txt file is live and try again.",
-      });
+    // Atomic claim so concurrent verify requests cannot double-process (QF-18)
+    const claim = await env.DB.prepare(
+      `UPDATE removal_requests SET status = 'verifying' WHERE id = ? AND status = 'unverified'`
+    )
+      .bind(id)
+      .run();
+
+    if ((claim.meta?.changes || 0) !== 1) {
+      return json({ ok: false, error: "Verification is already in progress. Please wait a moment." }, 409);
     }
 
-    const pageIds = await findExactMatchingPageIds(env, row.host);
-    const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "auto_removed", true);
+    try {
+      const check = await verifyOwnership(row.host, row.token);
+      if (!check.verified) {
+        await env.DB.prepare(`UPDATE removal_requests SET status = 'unverified' WHERE id = ? AND status = 'verifying'`)
+          .bind(id)
+          .run();
+        return json({
+          ok: false,
+          verified: false,
+          error:
+            "Verification code not found yet. Make sure the meta tag or /.well-known/quickfind-verify.txt file is live and try again.",
+        });
+      }
 
-    return json({
-      ok: true,
-      verified: true,
-      method: check.method,
-      removedCount,
-      message: "Ownership verified! Your website has been immediately removed from QuickFind.",
-    });
+      const pageIds = await findExactMatchingPageIds(env, row.host);
+      const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "auto_removed", true);
+
+      return json({
+        ok: true,
+        verified: true,
+        method: check.method,
+        removedCount,
+        message: "Ownership verified! Your website has been immediately removed from QuickFind.",
+      });
+    } catch {
+      await env.DB.prepare(`UPDATE removal_requests SET status = 'unverified' WHERE id = ? AND status = 'verifying'`)
+        .bind(id)
+        .run();
+      return json({ ok: false, error: "Verification failed unexpectedly. Please try again." }, 500);
+    }
   }
 
   if (action === "admin_approve" || action === "admin_reject") {
@@ -428,7 +475,6 @@ export async function onRequestPost({ request, env }) {
       .first();
     if (!row) return json({ ok: false, error: "Request not found." }, 404);
 
-    // Explicit state transition validation (QF-08)
     if (!["verified_pending", "unverified"].includes(row.status)) {
       return json({ ok: false, error: `Cannot modify a request in status '${row.status}'.` }, 409);
     }
@@ -436,12 +482,7 @@ export async function onRequestPost({ request, env }) {
     if (action === "admin_approve") {
       const pageIds = await findExactMatchingPageIds(env, row.host);
       const removedCount = await deletePagesAndUpdateStatus(env, pageIds, id, "removed", false);
-
-      return json({
-        ok: true,
-        removedCount,
-        message: "Website removed from QuickFind.",
-      });
+      return json({ ok: true, removedCount, message: "Website removed from QuickFind." });
     }
 
     await env.DB.prepare(`UPDATE removal_requests SET status = 'rejected' WHERE id = ?`).bind(id).run();

@@ -4794,3 +4794,35 @@ if (bar) {
   });
 })();
 
+(function () {
+  const POPUP_SEL = '.qf-bell-popup, [class*="qf-"][class*="popup"], [class*="qf-"][class*="menu"], #notif-panel, #apps-panel, #theme-panel, #plus-menu';
+
+  function isShown(el) {
+    return el && window.getComputedStyle(el).display !== 'none' && window.getComputedStyle(el).visibility !== 'hidden';
+  }
+
+  function closeAllExcept(keep) {
+    document.querySelectorAll(POPUP_SEL).forEach((el) => {
+      if (el !== keep && isShown(el)) {
+        el.style.display = 'none';
+        el.classList.remove('open', 'show', 'active', 'is-open');
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const inside = e.target.closest(POPUP_SEL);
+    if (inside) return;
+
+    setTimeout(() => {
+      const openList = Array.from(document.querySelectorAll(POPUP_SEL)).filter(isShown);
+      if (openList.length > 1) {
+        closeAllExcept(openList[openList.length - 1]);
+      }
+    }, 10);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeAllExcept(null);
+  });
+})();

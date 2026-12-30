@@ -2811,3 +2811,20 @@ body.qf-theme-amber  :is(footer a, a) { color: #fcd34d !important; }
 .qf-ai-more-item:hover {
   background: rgba(128, 128, 128, 0.18) !important;
 }
+
+/* Make Like / Dislike buttons unmistakably active across all 10 themes */
+body .qf-ai-actions button.qf-ai-act-btn.active {
+  opacity: 1 !important;
+  color: #34d399 !important;
+  background: rgba(52, 211, 153, 0.2) !important;
+  transform: scale(1.08);
+}
+
+body .qf-ai-actions button.qf-ai-act-btn[aria-label="Not helpful"].active {
+  color: #f87171 !important;
+  background: rgba(248, 113, 113, 0.2) !important;
+}
+
+body .qf-ai-actions button.qf-ai-act-btn.active svg {
+  fill: currentColor !important;
+}

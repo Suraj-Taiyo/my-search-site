@@ -3648,3 +3648,95 @@ body .qf-tabs-bar button.qf-rem-btn {
   z-index: 9998;
   font-size: 13.5px;
 }
+
+/* Universal Mobile Friendly Rules (Android, iPhone, Pixel) */
+html, body {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+button, a, input, select {
+  touch-action: manipulation;
+}
+
+@media (max-width: 640px) {
+  /* Wrap tabs + utility buttons cleanly onto 2 neat rows with zero overflow */
+  .qf-tabs-bar {
+    flex-wrap: wrap !important;
+    justify-content: center !important;
+    gap: 6px !important;
+    padding: 0 10px !important;
+    margin: 8px auto 6px !important;
+  }
+
+  body .qf-tabs-bar button:is(.qf-incog-btn, .qf-wall-btn, .qf-rem-btn) {
+    margin-left: 0 !important;
+    padding: 6px 10px !important;
+    min-height: 34px;
+    font-size: 12px !important;
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  input[type="text"],
+  input[type="search"],
+  input[type="url"],
+  input[type="password"],
+  input[type="datetime-local"],
+  textarea,
+  .qf-ask-dock input {
+    font-size: 16px !important;
+  }
+
+  /* Clean mobile wrapping for Tone, Lang, Listen & Voice picker */
+  .qf-ai-prefs {
+    gap: 6px !important;
+  }
+  .qf-ai-prefs select,
+  body .qf-ai-prefs button.qf-tts-btn {
+    min-height: 34px;
+    font-size: 12px !important;
+    max-width: 100% !important;
+  }
+
+  /* Comfortable tap targets for AI action bar */
+  .qf-ai-actions {
+    gap: 4px !important;
+  }
+  .qf-ai-act-btn {
+    min-height: 36px;
+    padding: 6px 8px !important;
+  }
+  .qf-ai-more-menu {
+    left: auto !important;
+    right: 0 !important;
+  }
+
+  /* Pinned shortcuts grid balanced on narrow screens */
+  .qf-pins-row {
+    gap: 8px !important;
+    padding: 0 8px !important;
+  }
+  .qf-pin-item,
+  body .qf-pins-row button.qf-pin-add-btn {
+    width: 68px !important;
+  }
+
+  /* Modals fit comfortably inside phone viewport */
+  :is(.qf-pin-modal, .qf-wall-modal, .qf-rem-modal, .modal-card) {
+    width: calc(100vw - 24px) !important;
+    max-width: 100% !important;
+    max-height: 85dvh !important;
+    overflow-y: auto !important;
+    padding: 16px !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Toast clears iPhone home indicator bar */
+  .qf-rem-toast {
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(14px + env(safe-area-inset-bottom)) !important;
+    max-width: none !important;
+  }
+}

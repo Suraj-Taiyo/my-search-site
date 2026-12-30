@@ -2717,3 +2717,97 @@ body.qf-theme-amber  :is(footer a, a) { color: #fcd34d !important; }
   ) button:not([type="submit"]):not(.submit-btn):not(.btn-primary):hover {
   background: rgba(255, 255, 255, 0.1) !important;
 }
+
+/* #7 AI Action Bar */
+.qf-ai-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(128, 128, 128, 0.22);
+  position: relative;
+  flex-wrap: wrap;
+}
+
+.qf-ai-act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px !important;
+  border-radius: 999px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  color: inherit !important;
+  opacity: 0.78;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+
+.qf-ai-act-btn:hover {
+  opacity: 1;
+  background: rgba(128, 128, 128, 0.16) !important;
+  transform: translateY(-1px);
+}
+
+.qf-ai-act-btn.active {
+  opacity: 1;
+  color: #6366f1 !important;
+  background: rgba(99, 102, 241, 0.14) !important;
+}
+
+.qf-ai-act-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.qf-ai-more-menu {
+  position: absolute;
+  left: 160px;
+  bottom: 42px;
+  min-width: 170px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #1f2937;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.22);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 950;
+}
+
+.qf-ai-more-menu.open {
+  display: flex;
+}
+
+:is(body.qf-dark, body.qf-theme-ocean, body.qf-theme-sunset, body.qf-theme-forest, body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  .qf-ai-more-menu {
+  background: #1a1b2e !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+
+.qf-ai-more-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 10px !important;
+  border-radius: 8px !important;
+  background: transparent !important;
+  border: none !important;
+  color: inherit !important;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.qf-ai-more-item:hover {
+  background: rgba(128, 128, 128, 0.18) !important;
+}

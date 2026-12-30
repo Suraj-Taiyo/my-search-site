@@ -2697,3 +2697,23 @@ body.qf-theme-purple :is(footer a, a) { color: #d8b4fe !important; }
 body.qf-theme-sakura :is(footer a, a) { color: #f9a8d4 !important; }
 body.qf-theme-cyber  :is(footer a, a) { color: #67e8f9 !important; }
 body.qf-theme-amber  :is(footer a, a) { color: #fcd34d !important; }
+
+/* Remove inner grey boxes around text buttons & X buttons inside lists, popups, drawers & modals */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(
+    .modal-card, .qf-drawer, .qf-bell-popup, .qf-apps-popup, .qf-theme-popup, .qf-plus-menu,
+    .history-item, .recent-item, .recent-search-item, li
+  ) button:not([type="submit"]):not(.submit-btn):not(.btn-primary) {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+/* Gentle hover highlight instead of permanent boxes */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(
+    .modal-card, .qf-drawer, .qf-bell-popup, .qf-apps-popup, .qf-theme-popup, .qf-plus-menu,
+    .history-item, .recent-item, .recent-search-item, li
+  ) button:not([type="submit"]):not(.submit-btn):not(.btn-primary):hover {
+  background: rgba(255, 255, 255, 0.1) !important;
+}

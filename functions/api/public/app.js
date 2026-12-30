@@ -6449,3 +6449,77 @@ if (bar) {
     }
   }
 })();
+(function initUpdateBell() {
+  const SEEN_KEY = "qf-seen-update";
+  const LATEST_VERSION = "2026-12-30";
+
+  const UPDATES = [
+    {
+      title: "Offline Mode + Spark Catcher 🎮",
+      text: "QuickFind now launches offline with a playable mini-game and saved high score.",
+    },
+    {
+      title: "AI Action Bar, Tone & Voices 🔊",
+      text: "Copy, Share, Like, switch Tone/Language, and pick a reading voice right inside AI answers.",
+    },
+    {
+      title: "Tabs, Pins, Incognito & Wallpapers ✨",
+      text: "Multi-tab workspace, Chrome-style pinned shortcuts, Incognito mode, and custom wallpapers.",
+    },
+    {
+      title: "Always-On SafeSearch Shield 🛡️",
+      text: "Explicit/NSFW queries and image categories are now filtered automatically.",
+    },
+  ];
+
+  function setup() {
+    const bellBtn = document.querySelector(".qf-bell-btn");
+    const bellPopup = document.querySelector(".qf-bell-popup");
+    if (!bellBtn || !bellPopup) return;
+
+    // Show unread dot until user opens the bell
+    try {
+      if (localStorage.getItem(SEEN_KEY) !== LATEST_VERSION) {
+        bellBtn.classList.add("has-update");
+      }
+    } catch {}
+
+    // Render updates section once inside .qf-bell-popup
+    if (!bellPopup.querySelector(".qf-updates-box")) {
+      const box = document.createElement("div");
+      box.className = "qf-updates-box";
+
+      const heading = document.createElement("small");
+      heading.style.opacity = "0.75";
+      heading.style.fontWeight = "700";
+      heading.textContent = `WHAT'S NEW · ${LATEST_VERSION}`;
+      box.appendChild(heading);
+
+      UPDATES.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "qf-update-item";
+        const t = document.createElement("strong");
+        t.textContent = item.title;
+        const p = document.createElement("span");
+        p.textContent = item.text;
+        card.append(t, p);
+        box.appendChild(card);
+      });
+
+      bellPopup.appendChild(box);
+    }
+
+    bellBtn.addEventListener("click", () => {
+      bellBtn.classList.remove("has-update");
+      try {
+        localStorage.setItem(SEEN_KEY, LATEST_VERSION);
+      } catch {}
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

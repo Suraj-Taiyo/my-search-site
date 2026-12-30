@@ -3033,3 +3033,28 @@ body .qf-ask-dock button.qf-wave-btn.listening {
   border-radius: 999px !important;
   cursor: pointer;
 }
+
+/* #10 Speak Aloud Button at start of AI answers */
+body .qf-ai-prefs button.qf-tts-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px !important;
+  font-size: 12px !important;
+  border-radius: 999px !important;
+  background: rgba(99, 102, 241, 0.16) !important;
+  color: inherit !important;
+  border: 1px solid rgba(99, 102, 241, 0.35) !important;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease;
+}
+
+body .qf-ai-prefs button.qf-tts-btn:hover {
+  transform: scale(1.04);
+  background: rgba(99, 102, 241, 0.28) !important;
+}
+
+body .qf-ai-prefs button.qf-tts-btn.speaking {
+  background: rgba(239, 68, 68, 0.22) !important;
+  border-color: rgba(239, 68, 68, 0.5) !important;
+}

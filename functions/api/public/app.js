@@ -6015,3 +6015,48 @@ if (bar) {
     setup();
   }
 })();
+
+(function initSplashScreen() {
+  if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  try {
+    if (sessionStorage.getItem("qf-splash-seen") === "1") return;
+    sessionStorage.setItem("qf-splash-seen", "1");
+  } catch {}
+
+  const splash = document.createElement("div");
+  splash.className = "qf-splash";
+  splash.setAttribute("aria-hidden", "true");
+
+  const logo = document.createElement("div");
+  logo.className = "qf-splash-logo";
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  svg.setAttribute("viewBox", "0 0 24 24");
+  svg.setAttribute("width", "36");
+  svg.setAttribute("height", "36");
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  circle.setAttribute("cx", "11");
+  circle.setAttribute("cy", "11");
+  circle.setAttribute("r", "6");
+  circle.setAttribute("fill", "none");
+  circle.setAttribute("stroke", "#ffffff");
+  circle.setAttribute("stroke-width", "2.4");
+  const spark = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  spark.setAttribute("d", "M16.2 16.2L20 20");
+  spark.setAttribute("stroke", "#ffffff");
+  spark.setAttribute("stroke-width", "2.4");
+  spark.setAttribute("stroke-linecap", "round");
+  svg.append(circle, spark);
+  logo.appendChild(svg);
+
+  const title = document.createElement("div");
+  title.className = "qf-splash-title";
+  title.textContent = "QuickFind";
+
+  splash.append(logo, title);
+  document.body.appendChild(splash);
+
+  setTimeout(() => {
+    splash.classList.add("hide");
+    setTimeout(() => splash.remove(), 450);
+  }, 950);
+})();

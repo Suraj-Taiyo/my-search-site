@@ -4785,3 +4785,191 @@ if (bar) {
     if (e.key === 'Escape') closeAllExcept(null);
   });
 })();
+
+(function initAiActionBar() {
+  function svgIcon(paths) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    paths.forEach((d) => {
+      const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("d", d);
+      svg.appendChild(p);
+    });
+    return svg;
+  }
+
+  function makeBtn(label, title, paths) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "qf-ai-act-btn";
+    btn.title = title;
+    btn.setAttribute("aria-label", title);
+    btn.appendChild(svgIcon(paths));
+    if (label) {
+      const span = document.createElement("span");
+      span.textContent = label;
+      btn.appendChild(span);
+    }
+    return btn;
+  }
+
+  function getAnswerText(aiBox) {
+    const clone = aiBox.cloneNode(true);
+    clone.querySelectorAll(".qf-ai-actions, .qf-ai-img-strip, .qf-ai-more-menu").forEach((el) => el.remove());
+    return (clone.innerText || clone.textContent || "").trim();
+  }
+
+  function attachBar(aiBox) {
+    const text = getAnswerText(aiBox);
+    if (!text || text.length < 12 || /^thinking|^loading|^searching/i.test(text)) return;
+    if (aiBox.querySelector(".qf-ai-actions")) return;
+
+    const bar = document.createElement("div");
+    bar.className = "qf-ai-actions";
+
+    // Copy button
+    const copyBtn = makeBtn("Copy", "Copy answer", [
+      "M9 9h11v11H9z",
+      "M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1",
+    ]);
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(getAnswerText(aiBox));
+        const label = copyBtn.querySelector("span");
+        if (label) label.textContent = "Copied!";
+        setTimeout(() => { if (label) label.textContent = "Copy"; }, 1600);
+      } catch {}
+    });
+
+    // Share button
+    const shareBtn = makeBtn("Share", "Share answer", [
+      "M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7",
+      "M16 6l-4-4-4 4",
+      "M12 2v13",
+    ]);
+    shareBtn.addEventListener("click", async () => {
+      const shareText = getAnswerText(aiBox);
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: "QuickFind AI Answer", text: shareText });
+          return;
+        } catch {}
+      }
+      try {
+        await navigator.clipboard.writeText(shareText);
+        const label = shareBtn.querySelector("span");
+        if (label) label.textContent = "Copied!";
+        setTimeout(() => { if (label) label.textContent = "Share"; }, 1600);
+      } catch {}
+    });
+
+    // Thumbs up / down
+    const upBtn = makeBtn("", "Helpful", [
+      "M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14z",
+      "M7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3",
+    ]);
+    const downBtn = makeBtn("", "Not helpful", [
+      "M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10z",
+      "M17 2h3a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-3",
+    ]);
+
+    upBtn.addEventListener("click", () => {
+      const on = upBtn.classList.toggle("active");
+      if (on) downBtn.classList.remove("active");
+      try { localStorage.setItem("qf-last-ai-feedback", on ? "up" : ""); } catch {}
+    });
+    downBtn.addEventListener("click", () => {
+      const on = downBtn.classList.toggle("active");
+      if (on) upBtn.classList.remove("active");
+      try { localStorage.setItem("qf-last-ai-feedback", on ? "down" : ""); } catch {}
+    });
+
+    // More (⋮) button + menu
+    const moreBtn = makeBtn("", "More options", [
+      "M12 5h.01",
+      "M12 12h.01",
+      "M12 19h.01",
+    ]);
+    const menu = document.createElement("div");
+    menu.className = "qf-ai-more-menu";
+
+    const speakItem = document.createElement("button");
+    speakItem.type = "button";
+    speakItem.className = "qf-ai-more-item";
+    speakItem.textContent = "Speak aloud";
+    speakItem.addEventListener("click", () => {
+      menu.classList.remove("open");
+      if (!("speechSynthesis" in window)) return;
+      if (window.speechSynthesis.speaking) {
+        window.speechSynthesis.cancel();
+        speakItem.textContent = "Speak aloud";
+        return;
+      }
+      const utter = new SpeechSynthesisUtterance(getAnswerText(aiBox));
+      utter.onend = () => { speakItem.textContent = "Speak aloud"; };
+      utter.onerror = () => { speakItem.textContent = "Speak aloud"; };
+      speakItem.textContent = "Stop speaking";
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(utter);
+    });
+
+    const dlItem = document.createElement("button");
+    dlItem.type = "button";
+    dlItem.className = "qf-ai-more-item";
+    dlItem.textContent = "Download as .txt";
+    dlItem.addEventListener("click", () => {
+      menu.classList.remove("open");
+      const blob = new Blob([getAnswerText(aiBox)], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "quickfind-answer.txt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    });
+
+    const regenItem = document.createElement("button");
+    regenItem.type = "button";
+    regenItem.className = "qf-ai-more-item";
+    regenItem.textContent = "Regenerate answer";
+    regenItem.addEventListener("click", () => {
+      menu.classList.remove("open");
+      const form = document.querySelector("#search-form, form");
+      if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+    });
+
+    menu.append(speakItem, dlItem, regenItem);
+
+    moreBtn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      menu.classList.toggle("open");
+    });
+
+    document.addEventListener("click", (e) => {
+      if (!menu.contains(e.target) && e.target !== moreBtn) {
+        menu.classList.remove("open");
+      }
+    });
+
+    bar.append(copyBtn, shareBtn, upBtn, downBtn, moreBtn, menu);
+    aiBox.appendChild(bar);
+  }
+
+  function startObserver() {
+    const aiBox = document.getElementById("ai-box") || document.querySelector(".ai-box");
+    if (!aiBox) return;
+    attachBar(aiBox);
+    const observer = new MutationObserver(() => {
+      attachBar(aiBox);
+    });
+    observer.observe(aiBox, { childList: true, subtree: true, characterData: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startObserver);
+  } else {
+    startObserver();
+  }
+})();

@@ -2780,3 +2780,15 @@ body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .m
   background: #4f5475;
   border-radius: 4px;
 }
+
+/* Fix .qf-bell-popup (Notifications) white inline background */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  .qf-bell-popup {
+  background: #1a1b2e !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+}
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  .qf-bell-popup * {
+  color: #f8fafc !important;
+}

@@ -6250,6 +6250,7 @@ if (bar) {
   const BEST_KEY = "qf-spark-best";
   let overlay = null;
   let rafId = null;
+  let playing = false;
 
   function buildOverlay() {
     if (overlay) return overlay;
@@ -6261,7 +6262,7 @@ if (bar) {
     title.style.margin = "0";
 
     const sub = document.createElement("p");
-    sub.textContent = "QuickFind will reconnect automatically. Catch the sparks while you wait!";
+    sub.textContent = "Slide anywhere on screen (or use ← → keys) to catch sparks!";
     sub.style.margin = "0";
     sub.style.fontSize = "13.5px";
     sub.style.opacity = "0.82";
@@ -6278,10 +6279,25 @@ if (bar) {
     canvas.height = 240;
     const ctx = canvas.getContext("2d");
 
+    const btnRow = document.createElement("div");
+    btnRow.style.display = "flex";
+    btnRow.style.gap = "10px";
+
+    const startBtn = document.createElement("button");
+    startBtn.type = "button";
+    startBtn.textContent = "Start Game";
+    startBtn.style.padding = "9px 18px";
+    startBtn.style.borderRadius = "999px";
+    startBtn.style.background = "#22d3ee";
+    startBtn.style.color = "#0f172a";
+    startBtn.style.fontWeight = "700";
+    startBtn.style.border = "none";
+    startBtn.style.cursor = "pointer";
+
     const retryBtn = document.createElement("button");
     retryBtn.type = "button";
     retryBtn.textContent = "Try Reconnect";
-    retryBtn.style.padding = "8px 16px";
+    retryBtn.style.padding = "9px 16px";
     retryBtn.style.borderRadius = "999px";
     retryBtn.style.background = "#6366f1";
     retryBtn.style.color = "#ffffff";
@@ -6292,7 +6308,8 @@ if (bar) {
       else window.location.reload();
     });
 
-    overlay.append(title, sub, hud, canvas, retryBtn);
+    btnRow.append(startBtn, retryBtn);
+    overlay.append(title, sub, hud, canvas, btnRow);
     document.body.appendChild(overlay);
 
     let paddleX = 180;
@@ -6306,22 +6323,43 @@ if (bar) {
       bestEl.textContent = `Best: ${best}`;
     }
 
+    function drawIdle() {
+      ctx.clearRect(0, 0, 360, 240);
+      ctx.fillStyle = "#a78bfa";
+      ctx.beginPath();
+      ctx.roundRect(paddleX - 28, 212, 56, 10, 5);
+      ctx.fill();
+      ctx.fillStyle = "rgba(248, 250, 252, 0.78)";
+      ctx.font = "600 15px system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Tap Start Game to play!", 180, 120);
+    }
+
     function moveToClientX(clientX) {
       const rect = canvas.getBoundingClientRect();
       const rel = (clientX - rect.left) / rect.width;
       paddleX = Math.max(30, Math.min(330, rel * 360));
+      if (!playing) drawIdle();
     }
 
-    canvas.addEventListener("pointermove", (e) => moveToClientX(e.clientX));
-    canvas.addEventListener("pointerdown", (e) => moveToClientX(e.clientX));
+    // Works anywhere on the overlay screen (even outside the canvas box)
+    overlay.addEventListener("pointermove", (e) => {
+      if (overlay.classList.contains("open")) moveToClientX(e.clientX);
+    });
+    overlay.addEventListener("pointerdown", (e) => {
+      if (overlay.classList.contains("open") && e.target.tagName !== "BUTTON") {
+        moveToClientX(e.clientX);
+      }
+    });
     window.addEventListener("keydown", (e) => {
       if (!overlay.classList.contains("open")) return;
       if (e.key === "ArrowLeft") paddleX = Math.max(30, paddleX - 22);
       if (e.key === "ArrowRight") paddleX = Math.min(330, paddleX + 22);
+      if (!playing) drawIdle();
     });
 
     function loop() {
-      if (!overlay.classList.contains("open")) return;
+      if (!overlay.classList.contains("open") || !playing) return;
       ctx.clearRect(0, 0, 360, 240);
 
       spawnTimer++;
@@ -6335,7 +6373,6 @@ if (bar) {
         });
       }
 
-      // Draw sparks
       for (let i = sparks.length - 1; i >= 0; i--) {
         const s = sparks[i];
         s.y += s.vy;
@@ -6358,7 +6395,6 @@ if (bar) {
         }
       }
 
-      // Draw catcher paddle
       ctx.fillStyle = "#a78bfa";
       ctx.beginPath();
       ctx.roundRect(paddleX - 28, 212, 56, 10, 5);
@@ -6367,12 +6403,25 @@ if (bar) {
       rafId = requestAnimationFrame(loop);
     }
 
-    overlay._startGame = () => {
+    startBtn.addEventListener("click", () => {
+      playing = true;
       score = 0;
       sparks = [];
+      spawnTimer = 0;
       updateHud();
+      startBtn.textContent = "Restart";
       if (rafId) cancelAnimationFrame(rafId);
       rafId = requestAnimationFrame(loop);
+    });
+
+    overlay._prepare = () => {
+      playing = false;
+      score = 0;
+      sparks = [];
+      startBtn.textContent = "Start Game";
+      updateHud();
+      if (rafId) cancelAnimationFrame(rafId);
+      drawIdle();
     };
 
     return overlay;
@@ -6381,10 +6430,11 @@ if (bar) {
   function openOffline() {
     const el = buildOverlay();
     el.classList.add("open");
-    el._startGame();
+    el._prepare();
   }
 
   function closeOffline() {
+    playing = false;
     if (overlay) overlay.classList.remove("open");
     if (rafId) cancelAnimationFrame(rafId);
   }

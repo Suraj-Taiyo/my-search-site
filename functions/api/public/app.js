@@ -4975,40 +4975,11 @@ if (bar) {
 })();
 
 (function initAskAnythingDock() {
-  if (document.querySelector(".qf-ask-dock")) return;
-
-  const dock = document.createElement("form");
-  dock.className = "qf-ask-dock";
-  dock.setAttribute("aria-label", "Ask QuickFind follow-up");
-
-  const input = document.createElement("input");
-  input.type = "text";
-  input.placeholder = "Ask anything...";
-  input.autocomplete = "off";
-
-  const sendBtn = document.createElement("button");
-  sendBtn.type = "submit";
-  sendBtn.className = "qf-ask-dock-btn";
-  sendBtn.title = "Send";
-  sendBtn.setAttribute("aria-label", "Send question");
-  sendBtn.textContent = "↑";
-  sendBtn.style.fontSize = "18px";
-  sendBtn.style.fontWeight = "700";
-
-  const waveBtn = document.createElement("button");
-  waveBtn.type = "button";
-  waveBtn.className = "qf-ask-dock-btn qf-wave-btn";
-  waveBtn.title = "Talk & listen mode";
-  waveBtn.setAttribute("aria-label", "Voice waveform mode");
-
-  const bars = document.createElement("span");
-  bars.className = "qf-wave-bars";
-  for (let i = 0; i < 4; i++) bars.appendChild(document.createElement("i"));
-  waveBtn.appendChild(bars);
-
-  dock.append(input, sendBtn, waveBtn);
-  document.body.appendChild(dock);
-  document.body.classList.add("qf-has-ask-dock");
+  function getAnswerText(aiBox) {
+    const clone = aiBox.cloneNode(true);
+    clone.querySelectorAll(".qf-ai-actions, .qf-ai-img-strip, .qf-ai-more-menu, .qf-ask-dock").forEach((el) => el.remove());
+    return (clone.innerText || clone.textContent || "").trim();
+  }
 
   function submitQuery(q) {
     const query = String(q || "").trim();
@@ -5019,75 +4990,129 @@ if (bar) {
       mainInput.value = query;
       mainInput.dispatchEvent(new Event("input", { bubbles: true }));
     }
-    if (mainForm && mainForm !== dock) {
+    if (mainForm) {
       mainForm.requestSubmit ? mainForm.requestSubmit() : mainForm.submit();
     }
-    input.value = "";
   }
 
-  dock.addEventListener("submit", (e) => {
-    e.preventDefault();
-    submitQuery(input.value);
-  });
+  function attachDock(aiBox) {
+    const text = getAnswerText(aiBox);
+    if (!text || text.length < 12 || /^thinking|^loading|^searching/i.test(text)) return;
+    if (aiBox.querySelector(".qf-ask-dock")) return;
 
-  // Live talk-and-listen waveform mode (free browser Web Speech API)
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let rec = null;
-  let active = false;
+    const dock = document.createElement("form");
+    dock.className = "qf-ask-dock";
+    dock.setAttribute("aria-label", "Ask follow-up question");
 
-  function stopListening() {
-    active = false;
-    waveBtn.classList.remove("listening");
+    const input = document.createElement("input");
+    input.type = "text";
     input.placeholder = "Ask anything...";
-    if (rec) {
-      try { rec.stop(); } catch {}
+    input.autocomplete = "off";
+
+    const sendBtn = document.createElement("button");
+    sendBtn.type = "submit";
+    sendBtn.className = "qf-ask-dock-btn";
+    sendBtn.title = "Send";
+    sendBtn.setAttribute("aria-label", "Send question");
+    sendBtn.textContent = "↑";
+    sendBtn.style.fontSize = "18px";
+    sendBtn.style.fontWeight = "700";
+
+    const waveBtn = document.createElement("button");
+    waveBtn.type = "button";
+    waveBtn.className = "qf-ask-dock-btn qf-wave-btn";
+    waveBtn.title = "Talk & listen mode";
+    waveBtn.setAttribute("aria-label", "Voice waveform mode");
+
+    const bars = document.createElement("span");
+    bars.className = "qf-wave-bars";
+    for (let i = 0; i < 4; i++) bars.appendChild(document.createElement("i"));
+    waveBtn.appendChild(bars);
+
+    dock.append(input, sendBtn, waveBtn);
+    aiBox.appendChild(dock);
+
+    dock.addEventListener("submit", (e) => {
+      e.preventDefault();
+      submitQuery(input.value);
+      input.value = "";
+    });
+
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    let rec = null;
+    let active = false;
+
+    function stopListening() {
+      active = false;
+      waveBtn.classList.remove("listening");
+      input.placeholder = "Ask anything...";
+      if (rec) {
+        try { rec.stop(); } catch {}
+      }
     }
+
+    waveBtn.addEventListener("click", () => {
+      if (!SpeechRec) {
+        input.placeholder = "Voice mode works in Chrome / Edge";
+        setTimeout(() => { input.placeholder = "Ask anything..."; }, 2600);
+        return;
+      }
+
+      if (active) {
+        stopListening();
+        if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+        return;
+      }
+
+      rec = new SpeechRec();
+      rec.lang = document.documentElement.lang || "en-IN";
+      rec.interimResults = true;
+      rec.continuous = false;
+
+      active = true;
+      waveBtn.classList.add("listening");
+      input.placeholder = "Listening...";
+
+      let finalText = "";
+      rec.onresult = (event) => {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) finalText += piece;
+          else interim += piece;
+        }
+        input.value = (finalText + interim).trim();
+      };
+
+      rec.onerror = () => stopListening();
+      rec.onend = () => {
+        const spoken = input.value.trim();
+        stopListening();
+        if (spoken) {
+          submitQuery(spoken);
+          input.value = "";
+        }
+      };
+
+      try {
+        rec.start();
+      } catch {
+        stopListening();
+      }
+    });
   }
 
-  waveBtn.addEventListener("click", () => {
-    if (!SpeechRec) {
-      input.placeholder = "Voice mode works in Chrome / Edge";
-      setTimeout(() => { input.placeholder = "Ask anything..."; }, 2600);
-      return;
-    }
+  function startObserver() {
+    const aiBox = document.getElementById("ai-box") || document.querySelector(".ai-box");
+    if (!aiBox) return;
+    attachDock(aiBox);
+    const observer = new MutationObserver(() => attachDock(aiBox));
+    observer.observe(aiBox, { childList: true, subtree: true, characterData: true });
+  }
 
-    if (active) {
-      stopListening();
-      if ("speechSynthesis" in window) window.speechSynthesis.cancel();
-      return;
-    }
-
-    rec = new SpeechRec();
-    rec.lang = document.documentElement.lang || "en-IN";
-    rec.interimResults = true;
-    rec.continuous = false;
-
-    active = true;
-    waveBtn.classList.add("listening");
-    input.placeholder = "Listening...";
-
-    let finalText = "";
-    rec.onresult = (event) => {
-      let interim = "";
-      for (let i = event.resultIndex; i < event.results.length; i++) {
-        const piece = event.results[i][0].transcript;
-        if (event.results[i].isFinal) finalText += piece;
-        else interim += piece;
-      }
-      input.value = (finalText + interim).trim();
-    };
-
-    rec.onerror = () => stopListening();
-    rec.onend = () => {
-      const spoken = input.value.trim();
-      stopListening();
-      if (spoken) submitQuery(spoken);
-    };
-
-    try {
-      rec.start();
-    } catch {
-      stopListening();
-    }
-  });
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startObserver);
+  } else {
+    startObserver();
+  }
 })();

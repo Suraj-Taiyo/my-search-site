@@ -5835,3 +5835,183 @@ if (bar) {
     setup();
   }
 })();
+
+(function initCustomWallpaper() {
+  const WALL_KEY = "qf-custom-wallpaper";
+
+  function applyWallpaper(src) {
+    if (!src) {
+      document.documentElement.style.removeProperty("--qf-wallpaper-url");
+      document.body.classList.remove("qf-has-wallpaper");
+      return;
+    }
+    const safeSrc = String(src).replace(/["'()\\]/g, "");
+    document.documentElement.style.setProperty("--qf-wallpaper-url", `url("${safeSrc}")`);
+    document.body.classList.add("qf-has-wallpaper");
+  }
+
+  function validHttpsUrl(raw) {
+    try {
+      const u = new URL(String(raw || "").trim());
+      return u.protocol === "https:" ? u.toString() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function compressImage(file, maxW = 1600, quality = 0.78) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Could not read file."));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error("Invalid image file."));
+        img.onload = () => {
+          const scale = img.width > maxW ? maxW / img.width : 1;
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function setup() {
+    // Re-apply saved wallpaper immediately
+    try {
+      const saved = localStorage.getItem(WALL_KEY);
+      if (saved) applyWallpaper(saved);
+    } catch {}
+
+    const bar = document.querySelector(".qf-tabs-bar");
+    if (!bar || bar.querySelector(".qf-wall-btn")) return;
+
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "qf-wall-btn";
+    btn.title = "Custom wallpaper";
+    btn.textContent = "🖼 Wallpaper";
+    bar.appendChild(btn);
+
+    const bg = document.createElement("div");
+    bg.className = "qf-wall-modal-bg";
+    const modal = document.createElement("div");
+    modal.className = "qf-wall-modal";
+
+    const heading = document.createElement("strong");
+    heading.textContent = "Custom Wallpaper";
+
+    const fileLabel = document.createElement("label");
+    fileLabel.textContent = "Choose from device gallery:";
+    fileLabel.style.fontSize = "13px";
+
+    const fileInput = document.createElement("input");
+    fileInput.type = "file";
+    fileInput.accept = "image/*";
+
+    const urlLabel = document.createElement("label");
+    urlLabel.textContent = "Or paste an https:// image URL:";
+    urlLabel.style.fontSize = "13px";
+
+    const urlInput = document.createElement("input");
+    urlInput.type = "text";
+    urlInput.placeholder = "https://example.com/wallpaper.jpg";
+
+    const msg = document.createElement("small");
+    msg.style.color = "#f87171";
+
+    const actions = document.createElement("div");
+    actions.className = "qf-wall-actions";
+
+    const resetBtn = document.createElement("button");
+    resetBtn.type = "button";
+    resetBtn.textContent = "Reset";
+
+    const rightWrap = document.createElement("div");
+    rightWrap.style.display = "flex";
+    rightWrap.style.gap = "8px";
+
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.textContent = "Close";
+
+    const applyUrlBtn = document.createElement("button");
+    applyUrlBtn.type = "button";
+    applyUrlBtn.textContent = "Apply URL";
+    applyUrlBtn.style.background = "#6366f1";
+    applyUrlBtn.style.color = "#fff";
+    applyUrlBtn.style.border = "none";
+
+    rightWrap.append(closeBtn, applyUrlBtn);
+    actions.append(resetBtn, rightWrap);
+    modal.append(heading, fileLabel, fileInput, urlLabel, urlInput, msg, actions);
+    bg.appendChild(modal);
+    document.body.appendChild(bg);
+
+    const closeModal = () => {
+      bg.classList.remove("open");
+      msg.textContent = "";
+    };
+
+    btn.addEventListener("click", () => bg.classList.add("open"));
+    closeBtn.addEventListener("click", closeModal);
+    bg.addEventListener("click", (e) => {
+      if (e.target === bg) closeModal();
+    });
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files?.[0];
+      if (!file) return;
+      msg.textContent = "";
+      try {
+        const dataUrl = await compressImage(file);
+        try {
+          localStorage.setItem(WALL_KEY, dataUrl);
+        } catch {
+          msg.textContent = "Image is too large to save — try a smaller photo.";
+          return;
+        }
+        applyWallpaper(dataUrl);
+        closeModal();
+      } catch (err) {
+        msg.textContent = err.message || "Could not load image.";
+      }
+    });
+
+    applyUrlBtn.addEventListener("click", () => {
+      const safe = validHttpsUrl(urlInput.value);
+      if (!safe) {
+        msg.textContent = "Please enter a valid https:// image URL.";
+        return;
+      }
+      try {
+        localStorage.setItem(WALL_KEY, safe);
+      } catch {}
+      applyWallpaper(safe);
+      closeModal();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      try {
+        localStorage.removeItem(WALL_KEY);
+      } catch {}
+      applyWallpaper("");
+      urlInput.value = "";
+      fileInput.value = "";
+      closeModal();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

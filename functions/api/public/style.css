@@ -2636,3 +2636,53 @@ body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .m
 [class*="qf-"][class*="menu"], [class*="qf-"][class*="popup"], [class*="qf-"][class*="panel"] {
   z-index: 9500 !important;
 }
+
+/* Unified Dark Theme Fixes for Purple, Sakura, Cyber & Amber */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(
+    #notif-panel, .notif-panel, .notifications-panel,
+    #apps-panel, .apps-panel, .apps-grid-panel,
+    #history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer,
+    #plus-menu, .plus-menu, #upload-menu, .upload-menu,
+    #account-modal .modal-card, #account-modal .modal-content, .account-modal-box,
+    #theme-panel, .theme-panel,
+    .suggestions, #suggestions, .search-suggestions
+  ) {
+  background: #1a1b2e !important;
+  color: #f3f4f6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Fix invisible labels in 9-Dot Grid, History Drawer, Notifications & Profile Modal */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(
+    #apps-panel, .apps-panel, .apps-grid-panel,
+    #notif-panel, .notif-panel, .notifications-panel,
+    #history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer,
+    #account-modal, .account-modal-box,
+    #plus-menu, .plus-menu
+  ) :is(a, p, span, label, h1, h2, h3, h4, li, div, button) {
+  color: #f3f4f6;
+}
+
+/* Fix white dropdowns (<select>), inputs & checkbox row in Account & Settings */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(#account-modal, .account-modal-box, #history-drawer, .history-drawer, .side-drawer)
+  :is(select, option, input[type="text"], input[type="search"], textarea) {
+  background: #252742 !important;
+  color: #f9fafb !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+}
+
+/* Ensure the checkbox row inside Account & Settings stays dark and readable */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  #account-modal :is(label, .setting-row, .checkbox-row) {
+  background: transparent !important;
+  color: #f3f4f6 !important;
+}
+
+/* Keep the Settings / History / Notifications popups stacked cleanly on top */
+:is(#notif-panel, #apps-panel, #theme-panel, #plus-menu, #account-modal, #history-drawer) {
+  z-index: 1200;
+}

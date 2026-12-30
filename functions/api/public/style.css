@@ -2678,203 +2678,22 @@ body.qf-theme-frost #ai-box a {
 
 [hidden] {
   display: none !important;
-}  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.6) !important;
-  backdrop-filter: blur(12px);
-}
-
-/* Make every label, link, heading & item inside popups/drawers bright & readable */
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card *,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="menu"] *,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="popup"] *,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="panel"] *,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] * {
-  color: #f8fafc !important;
-}
-
-/* Profile modal dropdowns, checkboxes & text inputs (no more white boxes!) */
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card select,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card input:not([type="checkbox"]),
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card textarea,
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) [class*="qf-"][class*="drawer"] input {
-  background: #262038 !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(255, 255, 255, 0.28) !important;
-}
-
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card select option {
-  background: #181426 !important;
-  color: #f8fafc !important;
-}
-
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card label {
+} 
+/* Keep homepage wrappers transparent on the 4 new dark themes (matches older themes) */
+:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
+  :is(main, .container, .wrapper, .page, header, .hero, .top-bar, .results) {
   background: transparent !important;
-  color: #f1f5f9 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
-/* Fix Profile modal header row & close button X */
-body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .modal-card > div:first-child button {
-  background: rgba(255, 255, 255, 0.12) !important;
-  color: #f8fafc !important;
-}
-
-/* Ensure crisp z-index stacking for popups */
-.qf-apps-popup, .qf-apps-menu, .qf-notif-panel, .qf-notif-popup, .qf-plus-menu,
-[class*="qf-"][class*="menu"], [class*="qf-"][class*="popup"], [class*="qf-"][class*="panel"] {
-  z-index: 9500 !important;
-}
-
-/* Unified Dark Theme Fixes for Purple, Sakura, Cyber & Amber */
+/* Bright readable footer & About / Submit / Directory links */
 :is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(
-    #notif-panel, .notif-panel, .notifications-panel,
-    #apps-panel, .apps-panel, .apps-grid-panel,
-    #history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer,
-    #plus-menu, .plus-menu, #upload-menu, .upload-menu,
-    #account-modal .modal-card, #account-modal .modal-content, .account-modal-box,
-    #theme-panel, .theme-panel,
-    .suggestions, #suggestions, .search-suggestions
-  ) {
-  background: #1a1b2e !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45) !important;
+  :is(footer, footer *) {
+  color: #f1f3f4 !important;
 }
 
-/* Fix invisible labels in 9-Dot Grid, History Drawer, Notifications & Profile Modal */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(
-    #apps-panel, .apps-panel, .apps-grid-panel,
-    #notif-panel, .notif-panel, .notifications-panel,
-    #history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer,
-    #account-modal, .account-modal-box,
-    #plus-menu, .plus-menu
-  ) :is(a, p, span, label, h1, h2, h3, h4, li, div, button) {
-  color: #f3f4f6;
-}
-
-/* Fix white dropdowns (<select>), inputs & checkbox row in Account & Settings */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(#account-modal, .account-modal-box, #history-drawer, .history-drawer, .side-drawer)
-  :is(select, option, input[type="text"], input[type="search"], textarea) {
-  background: #252742 !important;
-  color: #f9fafb !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-/* Ensure the checkbox row inside Account & Settings stays dark and readable */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  #account-modal :is(label, .setting-row, .checkbox-row) {
-  background: transparent !important;
-  color: #f3f4f6 !important;
-}
-
-/* Keep the Settings / History / Notifications popups stacked cleanly on top */
-:is(#notif-panel, #apps-panel, #theme-panel, #plus-menu, #account-modal, #history-drawer) {
-  z-index: 1200;
-}
-
-/* === Global Dark Subpage, Input & History Fixes (Purple, Sakura, Cyber, Amber) === */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber) {
-  color: #e5e7eb !important;
-  scrollbar-color: #4f5475 #181a2b;
-}
-
-/* Force readable text inside About, Directory, Submit & Removal cards */
-/* Only style actual cards — NOT main, section, or .container */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(.card, .box, .panel, .about-card, .dir-card, .directory-card, .category, .category-card) {
-  background-color: rgba(24, 26, 46, 0.85) !important;
-  color: #e5e7eb !important;
-  border-color: rgba(255, 255, 255, 0.14) !important;
-}
-
-/* Give the left Menu / History drawer clean padding so Home & Menu icons never hide text */
-:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) {
-  padding-top: 64px !important;
-  padding-left: 16px !important;
-  padding-right: 16px !important;
-  box-sizing: border-box !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
-}
-
-:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) li,
-:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) a,
-:is(#history-drawer, .history-drawer, #menu-drawer, .menu-drawer, .side-drawer) div {
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  box-sizing: border-box;
-}
-
-/* Keep the QuickFind homepage visible (dimmed) behind the open Menu drawer */
-:is(.drawer-backdrop, .sidebar-backdrop, .menu-backdrop, #drawer-backdrop, .overlay) {
-  background: rgba(0, 0, 0, 0.35) !important;
-}
-
-/* Fix Profile -> History white pill bars */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(
-    #account-modal li, #account-modal .history-item, #account-modal .recent-item,
-    #account-modal .saved-item, #account-modal [class*="history"] li,
-    #account-modal [class*="history"] > div, #account-modal [class*="recent"] > div,
-    .history-list li, .history-item, .recent-search-item
-  ) {
-  background: #252742 !important;
-  color: #f3f4f6 !important;
-  border: 1px solid rgba(255, 255, 255, 0.14) !important;
-}
-
-/* Fix white inputs & textareas on Submit, Removal, and everywhere else */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(input:not([type="checkbox"]):not([type="radio"]), textarea, select, option) {
-  background: #252742 !important;
-  color: #f9fafb !important;
-  border: 1px solid rgba(255, 255, 255, 0.24) !important;
-  border-radius: 8px;
-}
-
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(input::placeholder, textarea::placeholder) {
-  color: #9ca3af !important;
-}
-
-/* Make Submit / Verify buttons readable on dark themes */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  :is(button[type="submit"], input[type="submit"], .submit-btn, .btn-primary) {
-  background: #6366f1 !important;
-  color: #ffffff !important;
-  border: 1px solid rgba(255, 255, 255, 0.2) !important;
-}
-
-/* Bulletproof hidden state so Notifications closes properly */
-[hidden] {
-  display: none !important;
-}
-
-/* Dark scrollbar for sidebars & History modal */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  ::-webkit-scrollbar {
-  width: 8px;
-}
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  ::-webkit-scrollbar-track {
-  background: #181a2b;
-}
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  ::-webkit-scrollbar-thumb {
-  background: #4f5475;
-  border-radius: 4px;
-}
-
-/* Fix .qf-bell-popup (Notifications) white inline background */
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  .qf-bell-popup {
-  background: #1a1b2e !important;
-  color: #f8fafc !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-}
-:is(body.qf-theme-purple, body.qf-theme-sakura, body.qf-theme-cyber, body.qf-theme-amber)
-  .qf-bell-popup * {
-  color: #f8fafc !important;
-}
+body.qf-theme-purple :is(footer a, a) { color: #d8b4fe !important; }
+body.qf-theme-sakura :is(footer a, a) { color: #f9a8d4 !important; }
+body.qf-theme-cyber  :is(footer a, a) { color: #67e8f9 !important; }
+body.qf-theme-amber  :is(footer a, a) { color: #fcd34d !important; }

@@ -3080,7 +3080,7 @@ form.addEventListener("submit", (e) => {
   if (logo) {
     logo.style.cursor = "default";
   }
-  }
+  
 
   // 2. Add a crisp Home button right beside the top-left ☰ menu button
   if (!document.querySelector(".qf-home-btn")) {

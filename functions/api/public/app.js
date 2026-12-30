@@ -5116,3 +5116,115 @@ if (bar) {
     startObserver();
   }
 })();
+
+(function initAiToneLang() {
+  const TONE_KEY = "qf-ai-tone";
+  const LANG_KEY = "qf-ai-lang";
+
+  const getTone = () => localStorage.getItem(TONE_KEY) || "balanced";
+  const getLang = () => localStorage.getItem(LANG_KEY) || "English";
+
+  // Automatically pass tone & lang to every /api/ask request
+  if (!window.__qfAskPrefsWrapped) {
+    window.__qfAskPrefsWrapped = true;
+    const origFetch = window.fetch.bind(window);
+    window.fetch = function (input, init) {
+      try {
+        const urlStr = typeof input === "string" ? input : input?.url || "";
+        const u = new URL(urlStr, window.location.origin);
+        if (u.origin === window.location.origin && u.pathname === "/api/ask") {
+          const method = (init?.method || (input instanceof Request ? input.method : "GET")).toUpperCase();
+          if (method === "GET") {
+            u.searchParams.set("tone", getTone());
+            u.searchParams.set("lang", getLang());
+            return origFetch(u.toString(), init);
+          }
+          if (method === "POST" && typeof init?.body === "string") {
+            const parsed = JSON.parse(init.body);
+            parsed.tone = getTone();
+            parsed.lang = getLang();
+            return origFetch(input, { ...init, body: JSON.stringify(parsed) });
+          }
+        }
+      } catch {}
+      return origFetch(input, init);
+    };
+  }
+
+  function makeSelect(options, current, title) {
+    const sel = document.createElement("select");
+    sel.title = title;
+    sel.setAttribute("aria-label", title);
+    options.forEach(([val, label]) => {
+      const opt = document.createElement("option");
+      opt.value = val;
+      opt.textContent = label;
+      if (val === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    return sel;
+  }
+
+  function rerunSearch() {
+    const form = document.querySelector("#search-form, form.search-bar, form");
+    if (form) form.requestSubmit ? form.requestSubmit() : form.submit();
+  }
+
+  function attachPrefs(aiBox) {
+    if (aiBox.querySelector(".qf-ai-prefs")) return;
+    const text = (aiBox.innerText || "").trim();
+    if (!text || text.length < 12) return;
+
+    const bar = document.createElement("div");
+    bar.className = "qf-ai-prefs";
+
+    const toneSel = makeSelect(
+      [
+        ["balanced", "Tone: Balanced"],
+        ["friendly", "Tone: Friendly"],
+        ["concise", "Tone: Short"],
+      ],
+      getTone(),
+      "AI answer tone"
+    );
+
+    const langSel = makeSelect(
+      [
+        ["English", "Lang: English"],
+        ["Hindi", "Lang: Hindi"],
+        ["Hinglish", "Lang: Hinglish"],
+        ["Bengali", "Lang: Bengali"],
+        ["Tamil", "Lang: Tamil"],
+        ["Spanish", "Lang: Spanish"],
+      ],
+      getLang(),
+      "AI answer language"
+    );
+
+    toneSel.addEventListener("change", () => {
+      localStorage.setItem(TONE_KEY, toneSel.value);
+      rerunSearch();
+    });
+
+    langSel.addEventListener("change", () => {
+      localStorage.setItem(LANG_KEY, langSel.value);
+      rerunSearch();
+    });
+
+    bar.append(toneSel, langSel);
+    aiBox.prepend(bar);
+  }
+
+  function startObserver() {
+    const aiBox = document.getElementById("ai-box") || document.querySelector(".ai-box");
+    if (!aiBox) return;
+    attachPrefs(aiBox);
+    new MutationObserver(() => attachPrefs(aiBox)).observe(aiBox, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startObserver);
+  } else {
+    startObserver();
+  }
+})();

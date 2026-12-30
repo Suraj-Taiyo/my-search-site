@@ -20,11 +20,21 @@ function makeToken() {
   return "qf-verify=" + Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-function hasAdminAccess(request, env) {
-  const key = request.headers.get("x-admin-key") || "";
-  return Boolean(env.ADMIN_KEY && key && key === env.ADMIN_KEY);
+function safeEqual(a, b) {
+  const s1 = String(a || "");
+  const s2 = String(b || "");
+  if (s1.length !== s2.length) return false;
+  let diff = 0;
+  for (let i = 0; i < s1.length; i++) {
+    diff |= s1.charCodeAt(i) ^ s2.charCodeAt(i);
+  }
+  return diff === 0;
 }
 
+function hasAdminAccess(request, env) {
+  const key = request.headers.get("x-admin-key") || "";
+  return Boolean(env.ADMIN_KEY && key && safeEqual(key, env.ADMIN_KEY));
+}
 async function fetchWithTimeout(url, ms = 6000) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ms);

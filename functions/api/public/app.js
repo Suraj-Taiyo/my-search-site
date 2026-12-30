@@ -6702,3 +6702,23 @@ if (bar) {
     setup();
   }
 })();
+(function initHomeResetsActiveTab() {
+  document.addEventListener("click", (e) => {
+    const homeBtn = e.target.closest('button[aria-label*="Home"], a[aria-label*="Home"], #home-btn, .home-btn');
+    if (!homeBtn) return;
+
+    try {
+      const tabs = JSON.parse(localStorage.getItem("qf-workspace-tabs") || "[]");
+      const activeId = localStorage.getItem("qf-workspace-active-tab");
+      const active = tabs.find((t) => t.id === activeId);
+      if (active) {
+        active.title = "New tab";
+        active.query = "";
+        localStorage.setItem("qf-workspace-tabs", JSON.stringify(tabs));
+      }
+    } catch {}
+
+    const activePillTitle = document.querySelector(".qf-tab-pill.active .qf-tab-title");
+    if (activePillTitle) activePillTitle.textContent = "New tab";
+  });
+})();

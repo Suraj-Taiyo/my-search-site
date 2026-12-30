@@ -3740,3 +3740,39 @@ button, a, input, select {
     max-width: none !important;
   }
 }
+
+/* #18 Offline Banner + Spark Catcher Mini-Game */
+.qf-offline-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 20px;
+  background: radial-gradient(circle at 50% 25%, #241f4d 0%, #101222 65%, #090a14 100%);
+  color: #f8fafc;
+  text-align: center;
+}
+
+.qf-offline-overlay.open {
+  display: flex;
+}
+
+.qf-offline-canvas {
+  width: min(360px, 92vw);
+  height: 240px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  touch-action: none;
+}
+
+.qf-offline-hud {
+  display: flex;
+  gap: 16px;
+  font-size: 14px;
+  font-weight: 600;
+}

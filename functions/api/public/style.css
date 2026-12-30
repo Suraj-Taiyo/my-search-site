@@ -2468,3 +2468,67 @@ body.qf-theme-frost #search-input {
   0%, 80%, 100% { transform: translateY(0) scale(0.85); opacity: 0.65; }
   40% { transform: translateY(-6px) scale(1.15); opacity: 1; }
 }
+
+/* Fix contrast for AI answers, autocomplete dropdown, links & images on new themes */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-box,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-text,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-box p,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-box li,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-box span,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #results p,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #results span,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #results h3,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #status,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .ai-note {
+  color: #f1f5f9 !important;
+  opacity: 1 !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #results a,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #ai-box a {
+  color: #7dd3fc !important;
+}
+
+/* Autocomplete suggestions dropdown (no more white box!) */
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .suggestions,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .suggest-box,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #suggestions,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #suggest-list,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-suggest-box {
+  background: #1a1625 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5) !important;
+}
+
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .suggestions *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .suggest-box *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #suggestions *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) #suggest-list *,
+body:is(.qf-theme-purple, .qf-theme-sakura, .qf-theme-cyber, .qf-theme-amber) .qf-suggest-box * {
+  color: #f8fafc !important;
+  background-color: transparent !important;
+}
+
+/* Keep ALL images & favicons crisp and bright in every theme */
+img,
+.qf-site-icon,
+#results img,
+#ai-box img {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+/* Slate Frost (light theme) crisp readable text */
+body.qf-theme-frost #ai-box,
+body.qf-theme-frost #ai-text,
+body.qf-theme-frost #results p,
+body.qf-theme-frost #results span,
+body.qf-theme-frost #status {
+  color: #0f172a !important;
+  opacity: 1 !important;
+}
+body.qf-theme-frost #results a,
+body.qf-theme-frost #ai-box a {
+  color: #0369a1 !important;
+}

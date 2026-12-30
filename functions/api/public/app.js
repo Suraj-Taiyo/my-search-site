@@ -5553,3 +5553,146 @@ if (bar) {
     setup();
   }
 })();
+
+(function initMultiTabs() {
+  const KEY = "qf-workspace-tabs";
+  const ACTIVE_KEY = "qf-workspace-active-tab";
+  const MAX_TABS = 8;
+
+  function loadTabs() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || "[]");
+      if (Array.isArray(raw) && raw.length > 0) return raw.slice(0, MAX_TABS);
+    } catch {}
+    return [{ id: "t1", title: "New tab", query: "" }];
+  }
+
+  function saveTabs(tabs, activeId) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(tabs.slice(0, MAX_TABS)));
+      localStorage.setItem(ACTIVE_KEY, activeId);
+    } catch {}
+  }
+
+  function getSearchInput() {
+    return document.querySelector("#search-input, #q, input[name='q'], .search-bar input");
+  }
+
+  function getSearchForm() {
+    return document.querySelector("#search-form, form.search-bar, form");
+  }
+
+  function setup() {
+    if (document.querySelector(".qf-tabs-bar")) return;
+    const anchor = document.querySelector(".search-bar, #search-form");
+    if (!anchor || !anchor.parentNode) return;
+
+    let tabs = loadTabs();
+    let activeId = localStorage.getItem(ACTIVE_KEY) || tabs[0].id;
+    if (!tabs.some((t) => t.id === activeId)) activeId = tabs[0].id;
+
+    const bar = document.createElement("div");
+    bar.className = "qf-tabs-bar";
+    bar.setAttribute("role", "tablist");
+    bar.setAttribute("aria-label", "QuickFind search tabs");
+    anchor.parentNode.insertBefore(bar, anchor);
+
+    function syncActiveQuery(q) {
+      const query = String(q || "").trim();
+      const tab = tabs.find((t) => t.id === activeId);
+      if (!tab) return;
+      tab.query = query;
+      tab.title = query ? query.slice(0, 22) : "New tab";
+      saveTabs(tabs, activeId);
+      render();
+    }
+
+    function activateTab(id) {
+      activeId = id;
+      saveTabs(tabs, activeId);
+      const tab = tabs.find((t) => t.id === id);
+      const input = getSearchInput();
+      const form = getSearchForm();
+      if (input && tab) {
+        input.value = tab.query || "";
+        if (tab.query && form) {
+          form.requestSubmit ? form.requestSubmit() : form.submit();
+        }
+      }
+      render();
+    }
+
+    function render() {
+      bar.innerHTML = "";
+      tabs.forEach((tab) => {
+        const pill = document.createElement("div");
+        pill.className = "qf-tab-pill" + (tab.id === activeId ? " active" : "");
+        pill.setAttribute("role", "tab");
+        pill.setAttribute("aria-selected", tab.id === activeId ? "true" : "false");
+
+        const title = document.createElement("span");
+        title.className = "qf-tab-title";
+        title.textContent = tab.title || "New tab";
+
+        pill.appendChild(title);
+
+        if (tabs.length > 1) {
+          const closeBtn = document.createElement("button");
+          closeBtn.type = "button";
+          closeBtn.className = "qf-tab-close";
+          closeBtn.title = "Close tab";
+          closeBtn.setAttribute("aria-label", "Close tab");
+          closeBtn.textContent = "×";
+          closeBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const idx = tabs.findIndex((t) => t.id === tab.id);
+            tabs = tabs.filter((t) => t.id !== tab.id);
+            if (activeId === tab.id) {
+              const next = tabs[Math.max(0, idx - 1)] || tabs[0];
+              activeId = next.id;
+              activateTab(activeId);
+              return;
+            }
+            saveTabs(tabs, activeId);
+            render();
+          });
+          pill.appendChild(closeBtn);
+        }
+
+        pill.addEventListener("click", () => activateTab(tab.id));
+        bar.appendChild(pill);
+      });
+
+      if (tabs.length < MAX_TABS) {
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "qf-tab-add";
+        addBtn.title = "New tab";
+        addBtn.setAttribute("aria-label", "Open new tab");
+        addBtn.textContent = "+";
+        addBtn.addEventListener("click", () => {
+          const id = "t" + Date.now();
+          tabs.push({ id, title: "New tab", query: "" });
+          activateTab(id);
+        });
+        bar.appendChild(addBtn);
+      }
+    }
+
+    const form = getSearchForm();
+    if (form) {
+      form.addEventListener("submit", () => {
+        const input = getSearchInput();
+        if (input) syncActiveQuery(input.value);
+      });
+    }
+
+    render();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();

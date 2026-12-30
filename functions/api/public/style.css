@@ -2133,3 +2133,100 @@ body.qf-theme-forest .qf-brand-mark {
 .qf-brand-mark[data-anim="tilt"] svg { animation: qfFaceMoveTilt 1.8s ease-in-out infinite !important; }
 .qf-brand-mark[data-anim="pulse"] svg { animation: qfFaceMovePulse 1.6s ease-in-out infinite !important; }
 .qf-brand-mark[data-anim="float"] svg { animation: qfFaceMovePulse 2.2s ease-in-out infinite !important; }
+
+/* ===== 5 Brand-New QuickFind Themes ===== */
+
+/* 1. Midnight Purple */
+html:has(body.qf-theme-purple), body.qf-theme-purple {
+  background: radial-gradient(circle at 20% 10%, #3b1d6a 0%, #160c28 55%, #0d0718 100%) !important;
+  color: #f3e8ff !important;
+}
+body.qf-theme-purple .search-bar,
+body.qf-theme-purple .ai-box,
+body.qf-theme-purple .results > *,
+body.qf-theme-purple .modal-card {
+  background: rgba(46, 26, 82, 0.72) !important;
+  border-color: rgba(192, 132, 252, 0.28) !important;
+  color: #f3e8ff !important;
+}
+body.qf-theme-purple .logo span { color: #c084fc !important; }
+body.qf-theme-purple .qf-brand-mark {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 55%, #f472b6 100%) !important;
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.45) !important;
+}
+
+/* 2. Cherry Blossom */
+html:has(body.qf-theme-sakura), body.qf-theme-sakura {
+  background: radial-gradient(circle at 80% 10%, #5c2240 0%, #2b1020 55%, #190913 100%) !important;
+  color: #fce7f3 !important;
+}
+body.qf-theme-sakura .search-bar,
+body.qf-theme-sakura .ai-box,
+body.qf-theme-sakura .results > *,
+body.qf-theme-sakura .modal-card {
+  background: rgba(74, 28, 52, 0.74) !important;
+  border-color: rgba(244, 114, 182, 0.3) !important;
+  color: #fce7f3 !important;
+}
+body.qf-theme-sakura .logo span { color: #f472b6 !important; }
+body.qf-theme-sakura .qf-brand-mark {
+  background: linear-gradient(135deg, #ec4899 0%, #fb7185 55%, #fde047 100%) !important;
+  box-shadow: 0 6px 20px rgba(244, 114, 182, 0.45) !important;
+}
+
+/* 3. Cyber Neon */
+html:has(body.qf-theme-cyber), body.qf-theme-cyber {
+  background: radial-gradient(circle at 15% 15%, #0f2c4d 0%, #091324 55%, #050a14 100%) !important;
+  color: #e0f2fe !important;
+}
+body.qf-theme-cyber .search-bar,
+body.qf-theme-cyber .ai-box,
+body.qf-theme-cyber .results > *,
+body.qf-theme-cyber .modal-card {
+  background: rgba(12, 34, 62, 0.76) !important;
+  border-color: rgba(34, 211, 238, 0.34) !important;
+  color: #e0f2fe !important;
+}
+body.qf-theme-cyber .logo span { color: #22d3ee !important; }
+body.qf-theme-cyber .qf-brand-mark {
+  background: linear-gradient(135deg, #06b6d4 0%, #3b82f6 55%, #a855f7 100%) !important;
+  box-shadow: 0 6px 22px rgba(34, 211, 238, 0.48) !important;
+}
+
+/* 4. Golden Amber */
+html:has(body.qf-theme-amber), body.qf-theme-amber {
+  background: radial-gradient(circle at 75% 10%, #4d3012 0%, #241608 55%, #140c04 100%) !important;
+  color: #fef3c7 !important;
+}
+body.qf-theme-amber .search-bar,
+body.qf-theme-amber .ai-box,
+body.qf-theme-amber .results > *,
+body.qf-theme-amber .modal-card {
+  background: rgba(66, 41, 16, 0.76) !important;
+  border-color: rgba(251, 191, 36, 0.32) !important;
+  color: #fef3c7 !important;
+}
+body.qf-theme-amber .logo span { color: #fbbf24 !important; }
+body.qf-theme-amber .qf-brand-mark {
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 55%, #fde047 100%) !important;
+  box-shadow: 0 6px 20px rgba(245, 158, 11, 0.45) !important;
+}
+
+/* 5. Slate Frost (Clean Light) */
+html:has(body.qf-theme-frost), body.qf-theme-frost {
+  background: linear-gradient(180deg, #eff6ff 0%, #e2e8f0 100%) !important;
+  color: #0f172a !important;
+}
+body.qf-theme-frost .search-bar,
+body.qf-theme-frost .ai-box,
+body.qf-theme-frost .results > *,
+body.qf-theme-frost .modal-card {
+  background: rgba(255, 255, 255, 0.92) !important;
+  border-color: rgba(100, 116, 139, 0.25) !important;
+  color: #0f172a !important;
+}
+body.qf-theme-frost .logo span { color: #0284c7 !important; }
+body.qf-theme-frost .qf-brand-mark {
+  background: linear-gradient(135deg, #0284c7 0%, #38bdf8 55%, #818cf8 100%) !important;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.28) !important;
+}

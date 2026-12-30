@@ -4252,3 +4252,104 @@ if (bar) {
     start();
   }
 })();
+
+
+/* Roadmap #2 + #3: Original QuickFind Brand Emblem with 20 Time/Mood Expressions */
+(function initQuickFindBrandMoods() {
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  // 20 original minimalist geometric expressions (eyes + mouth SVG paths)
+  const MOODS = [
+    { name: "Sleepy Midnight", eyes: "M8 12h4M16 12h4", mouth: "M12 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3" },
+    { name: "Starry Night", eyes: "M10 11.5l1.2 1.2M11.2 11.5l-1.2 1.2M17 11.5l1.2 1.2M18.2 11.5l-1.2 1.2", mouth: "M11 18c1.5 1 3.5 1 5 0" },
+    { name: "Quiet Focus", eyes: "M9.5 12h2M16.5 12h2", mouth: "M11 17.5h6" },
+    { name: "Early Bird", eyes: "M10 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2M18 12.5a1 1 0 1 0 0-2 1 1 0 0 0 0 2", mouth: "M10.5 17.5c1.5 1.5 5.5 1.5 7 0" },
+    { name: "Sunrise Spark", eyes: "M8.5 12.5c1-1.5 2-1.5 3 0M16.5 12.5c1-1.5 2-1.5 3 0", mouth: "M10 17c2 2.5 6 2.5 8 0" },
+    { name: "Morning Smile", eyes: "M10 12.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M18 12.2a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4", mouth: "M10 17c1.8 2 6.2 2 8 0" },
+    { name: "Ready to Learn", eyes: "M9.5 11.5v2M18.5 11.5v2", mouth: "M11 17.5c2 1 4 1 6 0" },
+    { name: "Curious Wink", eyes: "M9.5 12a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2M16.5 12c1-1.2 2-1.2 3 0", mouth: "M11 18c1.5 1.2 4.5 1.2 6 0" },
+    { name: "Bright Energy", eyes: "M9 12.5l1.5-2 1.5 2M16 12.5l1.5-2 1.5 2", mouth: "M9.5 16.8c2.2 3 6.8 3 9 0" },
+    { name: "Sharp Mind", eyes: "M9 11l3 1M19 11l-3 1", mouth: "M11.5 17.5h5" },
+    { name: "Happy Search", eyes: "M9.5 11.5c.8-1 1.7-1 2.5 0M16 11.5c.8-1 1.7-1 2.5 0", mouth: "M10 17.2c2 2.2 6 2.2 8 0" },
+    { name: "Sunny Vibe", eyes: "M10 12a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4M18 12a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4", mouth: "M9.5 16.8c2 2.8 7 2.8 9 0" },
+    { name: "Deep Thinker", eyes: "M9.5 12.2a1 1 0 1 0 0-2 1 1 0 0 0 0 2M18 11.2a1 1 0 1 0 0-2 1 1 0 0 0 0 2", mouth: "M11.5 18c1-1 3.5-1 5 0" },
+    { name: "Cool Shade", eyes: "M8 11h4v2.5H8zM16 11h4v2.5h-4zM12 12h4", mouth: "M11 17.5c2 1.2 4 1.2 6 0" },
+    { name: "Playful Grin", eyes: "M9.5 12c.8-1.4 1.8-1.4 2.6 0M17.5 12a1.1 1.1 0 1 0 0-2.2 1.1 1.1 0 0 0 0 2.2", mouth: "M10 17.5c1.8 2 6.2 1.2 8-.5" },
+    { name: "Golden Hour", eyes: "M9 12h2.5M16.5 12H19", mouth: "M10.5 17.2c2 1.8 5 1.8 7 0" },
+    { name: "Evening Chill", eyes: "M9 12.3c.9.8 1.9.8 2.8 0M16.2 12.3c.9.8 1.9.8 2.8 0", mouth: "M11 17.5c1.6 1 4.4 1 6 0" },
+    { name: "Cozy Reader", eyes: "M8.8 11.8h3M16.2 11.8h3", mouth: "M11.5 17.2c1.4.9 3.6.9 5 0" },
+    { name: "Wonder Mode", eyes: "M10 12.4a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6M18 12.4a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6", mouth: "M14 19a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6" },
+    { name: "Dreamy Rest", eyes: "M9 12.5c.8-1 1.8-1 2.6 0M16.4 12.5c.8-1 1.8-1 2.6 0", mouth: "M11.8 17.8c1.4.8 3 .8 4.4 0" },
+  ];
+
+  function pickMoodIndex() {
+    const params = new URLSearchParams(window.location.search);
+    const forced = params.get("mood");
+    if (forced !== null) {
+      const n = Number(forced);
+      if (Number.isInteger(n) && n >= 0 && n < MOODS.length) return n;
+    }
+    const now = new Date();
+    const hour = now.getHours();
+    const day = now.getDate();
+    return (hour + day) % MOODS.length;
+  }
+
+  function svgEl(tag, attrs) {
+    const el = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
+    return el;
+  }
+
+  function buildBrandMark(mood) {
+    const wrap = document.createElement("span");
+    wrap.className = "qf-brand-mark";
+    wrap.title = "QuickFind Mood: " + mood.name;
+    wrap.setAttribute("aria-hidden", "true");
+
+    const svg = svgEl("svg", { viewBox: "0 0 28 28", fill: "none" });
+    // Tiny top-right diamond spark (original QuickFind symbol)
+    svg.appendChild(
+      svgEl("path", {
+        d: "M22 3l.9 2.1L25 6l-2.1.9L22 9l-.9-2.1L19 6l2.1-.9L22 3z",
+        fill: "#FEF08A",
+      })
+    );
+    // Clean geometric face inside lens
+    svg.appendChild(
+      svgEl("path", {
+        d: mood.eyes,
+        stroke: "#FFFFFF",
+        "stroke-width": "2.1",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      })
+    );
+    svg.appendChild(
+      svgEl("path", {
+        d: mood.mouth,
+        stroke: "#FFFFFF",
+        "stroke-width": "2.1",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      })
+    );
+
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
+  function apply() {
+    const logo = document.querySelector(".logo");
+    if (!logo || logo.querySelector(".qf-brand-mark")) return;
+    const mood = MOODS[pickMoodIndex()];
+    logo.classList.add("qf-branded");
+    logo.insertBefore(buildBrandMark(mood), logo.firstChild);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", apply);
+  } else {
+    apply();
+  }
+})();

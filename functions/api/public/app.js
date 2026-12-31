@@ -6531,8 +6531,12 @@ window.qfRenderPins = render;
 (function initUpdateBell() {
   const SEEN_KEY = "qf-seen-update";
   const DISMISSED_KEY = "qf-dismissed-updates";
-  const LATEST_VERSION = "2026-12-31";
-
+  const LATEST_VERSION = "2026-12-31.2";
+{
+      id: "2026-12-31-sync-bell",
+      title: "Cloud-Synced Notifications 🔔",
+      text: "Cleared updates now stay synced across your laptop and phone via your Google account.",
+    },
   const UPDATES = [
     {
       id: "2026-12-31-cleaner-app",

@@ -189,6 +189,20 @@ window.qfSyncPinsToCloud = async (pins) => {
     );
   } catch {}
 };
+window.qfSyncUpdatesToCloud = async (dismissedIds, seenVersion) => {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await setDoc(
+      doc(db, "users", user.uid),
+      {
+        dismissedUpdates: Array.isArray(dismissedIds) ? dismissedIds : [],
+        seenUpdateVersion: seenVersion || ""
+      },
+      { merge: true }
+    );
+  } catch {}
+};
 async function loadUserProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));
@@ -222,6 +236,19 @@ async function loadUserProfile(user) {
       resultsLimit: 20
     };
   }
+  try {
+    const snapUpdates = await getDoc(doc(db, "users", user.uid));
+    if (snapUpdates.exists()) {
+      const uData = snapUpdates.data();
+      if (Array.isArray(uData.dismissedUpdates)) {
+        localStorage.setItem("qf-dismissed-updates", JSON.stringify(uData.dismissedUpdates));
+      }
+      if (typeof uData.seenUpdateVersion === "string" && uData.seenUpdateVersion) {
+        localStorage.setItem("qf-seen-update", uData.seenUpdateVersion);
+      }
+      if (window.qfRenderUpdates) window.qfRenderUpdates();
+    }
+  } catch {}
   pendingAvatarDataUrl = null;
   updateProfileUI();
   try {
@@ -6559,6 +6586,14 @@ window.qfRenderPins = render;
   }
 
   function saveDismissed(ids) {
+    function saveDismissed(ids) {
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
+    } catch {}
+    if (window.qfSyncUpdatesToCloud) {
+      window.qfSyncUpdatesToCloud(ids, localStorage.getItem(SEEN_KEY) || LATEST_VERSION);
+    }
+  }
     try {
       localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
     } catch {}

@@ -5595,7 +5595,7 @@ if (bar) {
       closeModal();
       render();
     });
-
+window.qfRenderPins = render;
     render();
   }
 

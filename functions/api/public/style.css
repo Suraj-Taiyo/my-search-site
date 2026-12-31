@@ -3870,3 +3870,8 @@ html:has(body.qf-has-wallpaper.qf-incognito) {
   background-color: #111214 !important;
   background-image: radial-gradient(circle at 50% 0%, #2b2d31 0%, #1c1e22 55%, #111214 100%) !important;
 }
+html.qf-in-android-app .qf-tabs-bar,
+html.qf-in-android-app .qf-tab-add,
+html.qf-in-android-app .qf-incog-btn {
+  display: none !important;
+}

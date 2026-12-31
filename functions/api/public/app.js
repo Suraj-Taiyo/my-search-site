@@ -224,6 +224,21 @@ async function loadUserProfile(user) {
   }
   pendingAvatarDataUrl = null;
   updateProfileUI();
+  try {
+    const snapPins = await getDoc(doc(db, "users", user.uid));
+    const cloudPins = snapPins.exists() && Array.isArray(snapPins.data().pinnedSites)
+      ? snapPins.data().pinnedSites
+      : null;
+    if (cloudPins && cloudPins.length > 0) {
+      localStorage.setItem("qf-pinned-sites", JSON.stringify(cloudPins.slice(0, 12)));
+      if (window.qfRenderPins) window.qfRenderPins();
+    } else {
+      const localPins = JSON.parse(localStorage.getItem("qf-pinned-sites") || "[]");
+      if (Array.isArray(localPins) && localPins.length > 0) {
+        await window.qfSyncPinsToCloud(localPins);
+      }
+    }
+  } catch {}
   await Promise.all([loadUserFeedback(user), loadUserBookmarks(user)]);
 }
 
@@ -5410,6 +5425,12 @@ if (bar) {
   }
 
   function savePins(pins) {
+    function savePins(pins) {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(pins.slice(0, MAX_PINS)));
+    } catch {}
+    if (window.qfSyncPinsToCloud) window.qfSyncPinsToCloud(pins);
+  }
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(pins.slice(0, MAX_PINS)));
     } catch {}

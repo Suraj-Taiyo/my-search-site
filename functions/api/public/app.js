@@ -598,14 +598,30 @@ onAuthStateChanged(auth, async (user) => {
   }
 });
 
+window.onNativeGoogleSignIn = async (idToken) => {
+  try {
+    const credential = GoogleAuthProvider.credential(idToken);
+    await signInWithCredential(auth, credential);
+  } catch {
+    statusEl.textContent = "Native Google sign-in failed. Please try again.";
+  }
+};
+
+window.onNativeGoogleSignInError = (msg) => {
+  statusEl.textContent = msg || "Sign-in was cancelled or failed.";
+};
+
 signinBtn.addEventListener("click", async () => {
+  if (window.QuickFindAndroidAuth && window.QuickFindAndroidAuth.isAvailable()) {
+    window.QuickFindAndroidAuth.signInWithGoogle();
+    return;
+  }
   try {
     await signInWithPopup(auth, provider);
   } catch {
     statusEl.textContent = "Sign-in was cancelled or blocked. Please try again.";
   }
 });
-
 signoutBtn.addEventListener("click", async () => {
   closeModal();
   await signOut(auth);

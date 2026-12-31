@@ -6503,51 +6503,134 @@ window.qfRenderPins = render;
 })();
 (function initUpdateBell() {
   const SEEN_KEY = "qf-seen-update";
-  const LATEST_VERSION = "2026-12-30";
+  const DISMISSED_KEY = "qf-dismissed-updates";
+  const LATEST_VERSION = "2026-12-31";
 
   const UPDATES = [
     {
+      id: "2026-12-31-cleaner-app",
+      title: "Cleaner QuickFind Browser View ✨",
+      text: "Duplicate web New Tab and Incognito buttons now hide automatically inside the Android app.",
+    },
+    {
+      id: "2026-12-31-pin-sync",
+      title: "Cloud-Synced Pinned Sites ☁️",
+      text: "Your circular pinned websites now sync across your laptop and phone via your Google account.",
+    },
+    {
+      id: "2026-12-31-google-signin",
+      title: "One-Tap Android Google Sign-In 🔐",
+      text: "QuickFind Browser now uses Android's native Google account picker with no password prompt.",
+    },
+    {
+      id: "2026-12-31-android-apk",
+      title: "QuickFind Browser Android App 📱",
+      text: "Dedicated Android APK with live multi-tabs, real Incognito mode, history, bookmarks, downloads, and custom launcher icons.",
+    },
+    {
+      id: "2026-12-30-offline",
       title: "Offline Mode + Spark Catcher 🎮",
       text: "QuickFind now launches offline with a playable mini-game and saved high score.",
     },
     {
+      id: "2026-12-30-ai-bar",
       title: "AI Action Bar, Tone & Voices 🔊",
       text: "Copy, Share, Like, switch Tone/Language, and pick a reading voice right inside AI answers.",
     },
     {
+      id: "2026-12-30-workspace",
       title: "Tabs, Pins, Incognito & Wallpapers ✨",
       text: "Multi-tab workspace, Chrome-style pinned shortcuts, Incognito mode, and custom wallpapers.",
     },
     {
-      title: "Always-On SafeSearch Shield 🛡️",
+      id: "2026-12-30-safesearch",
+      title: "Always-On SafeSearch Shield 🛡",
       text: "Explicit/NSFW queries and image categories are now filtered automatically.",
     },
   ];
+
+  function getDismissed() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DISMISSED_KEY) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function saveDismissed(ids) {
+    try {
+      localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
+    } catch {}
+  }
 
   function setup() {
     const bellBtn = document.querySelector(".qf-bell-btn");
     const bellPopup = document.querySelector(".qf-bell-popup");
     if (!bellBtn || !bellPopup) return;
 
-    // Show unread dot until user opens the bell
-    try {
-      if (localStorage.getItem(SEEN_KEY) !== LATEST_VERSION) {
-        bellBtn.classList.add("has-update");
+    function renderUpdates() {
+      let box = bellPopup.querySelector(".qf-updates-box");
+      if (!box) {
+        box = document.createElement("div");
+        box.className = "qf-updates-box";
+        bellPopup.appendChild(box);
       }
-    } catch {}
+      box.innerHTML = "";
 
-    // Render updates section once inside .qf-bell-popup
-    if (!bellPopup.querySelector(".qf-updates-box")) {
-      const box = document.createElement("div");
-      box.className = "qf-updates-box";
+      const dismissed = new Set(getDismissed());
+      const visible = UPDATES.filter((u) => !dismissed.has(u.id));
+
+      const headerRow = document.createElement("div");
+      headerRow.style.display = "flex";
+      headerRow.style.alignItems = "center";
+      headerRow.style.justifyContent = "space-between";
+      headerRow.style.gap = "8px";
+      headerRow.style.marginBottom = "6px";
 
       const heading = document.createElement("small");
       heading.style.opacity = "0.75";
       heading.style.fontWeight = "700";
       heading.textContent = `WHAT'S NEW · ${LATEST_VERSION}`;
-      box.appendChild(heading);
+      headerRow.appendChild(heading);
 
-      UPDATES.forEach((item) => {
+      if (visible.length > 0) {
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.textContent = "Clear all";
+        clearBtn.style.background = "transparent";
+        clearBtn.style.border = "none";
+        clearBtn.style.color = "inherit";
+        clearBtn.style.opacity = "0.75";
+        clearBtn.style.fontSize = "12px";
+        clearBtn.style.fontWeight = "600";
+        clearBtn.style.cursor = "pointer";
+        clearBtn.style.padding = "2px 4px";
+        clearBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          saveDismissed(UPDATES.map((u) => u.id));
+          bellBtn.classList.remove("has-update");
+          try {
+            localStorage.setItem(SEEN_KEY, LATEST_VERSION);
+          } catch {}
+          renderUpdates();
+        });
+        headerRow.appendChild(clearBtn);
+      }
+
+      box.appendChild(headerRow);
+
+      if (visible.length === 0) {
+        const empty = document.createElement("small");
+        empty.style.opacity = "0.7";
+        empty.style.display = "block";
+        empty.style.padding = "6px 0";
+        empty.textContent = "All caught up — no new updates.";
+        box.appendChild(empty);
+        return;
+      }
+
+      visible.forEach((item) => {
         const card = document.createElement("div");
         card.className = "qf-update-item";
         const t = document.createElement("strong");
@@ -6557,7 +6640,33 @@ window.qfRenderPins = render;
         card.append(t, p);
         box.appendChild(card);
       });
+    }
 
+    try {
+      const dismissed = new Set(getDismissed());
+      const hasVisible = UPDATES.some((u) => !dismissed.has(u.id));
+      if (hasVisible && localStorage.getItem(SEEN_KEY) !== LATEST_VERSION) {
+        bellBtn.classList.add("has-update");
+      }
+    } catch {}
+
+    renderUpdates();
+
+    bellBtn.addEventListener("click", () => {
+      bellBtn.classList.remove("has-update");
+      try {
+        localStorage.setItem(SEEN_KEY, LATEST_VERSION);
+      } catch {}
+      renderUpdates();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
+})();
 
 (function initEmailAuth() {
   function friendlyError(code) {

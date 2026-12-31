@@ -6558,23 +6558,6 @@ window.qfRenderPins = render;
         box.appendChild(card);
       });
 
-      bellPopup.appendChild(box);
-    }
-
-    bellBtn.addEventListener("click", () => {
-      bellBtn.classList.remove("has-update");
-      try {
-        localStorage.setItem(SEEN_KEY, LATEST_VERSION);
-      } catch {}
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setup);
-  } else {
-    setup();
-  }
-})();
 
 (function initEmailAuth() {
   function friendlyError(code) {

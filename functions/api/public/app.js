@@ -6770,3 +6770,7 @@ window.qfRenderPins = render;
     if (activePillTitle) activePillTitle.textContent = "New tab";
   });
 })();
+
+if (window.QuickFindAndroidAuth && typeof window.QuickFindAndroidAuth.isAvailable === "function") {
+  document.documentElement.classList.add("qf-in-android-app");
+}

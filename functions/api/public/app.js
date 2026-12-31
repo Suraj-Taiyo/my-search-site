@@ -6531,54 +6531,7 @@ window.qfRenderPins = render;
 (function initUpdateBell() {
   const SEEN_KEY = "qf-seen-update";
   const DISMISSED_KEY = "qf-dismissed-updates";
-  const LATEST_VERSION = "2026-12-31.2";
-{
-      id: "2026-12-31-sync-bell",
-      title: "Cloud-Synced Notifications 🔔",
-      text: "Cleared updates now stay synced across your laptop and phone via your Google account.",
-    },
-  const UPDATES = [
-    {
-      id: "2026-12-31-cleaner-app",
-      title: "Cleaner QuickFind Browser View ✨",
-      text: "Duplicate web New Tab and Incognito buttons now hide automatically inside the Android app.",
-    },
-    {
-      id: "2026-12-31-pin-sync",
-      title: "Cloud-Synced Pinned Sites ☁️",
-      text: "Your circular pinned websites now sync across your laptop and phone via your Google account.",
-    },
-    {
-      id: "2026-12-31-google-signin",
-      title: "One-Tap Android Google Sign-In 🔐",
-      text: "QuickFind Browser now uses Android's native Google account picker with no password prompt.",
-    },
-    {
-      id: "2026-12-31-android-apk",
-      title: "QuickFind Browser Android App 📱",
-      text: "Dedicated Android APK with live multi-tabs, real Incognito mode, history, bookmarks, downloads, and custom launcher icons.",
-    },
-    {
-      id: "2026-12-30-offline",
-      title: "Offline Mode + Spark Catcher 🎮",
-      text: "QuickFind now launches offline with a playable mini-game and saved high score.",
-    },
-    {
-      id: "2026-12-30-ai-bar",
-      title: "AI Action Bar, Tone & Voices 🔊",
-      text: "Copy, Share, Like, switch Tone/Language, and pick a reading voice right inside AI answers.",
-    },
-    {
-      id: "2026-12-30-workspace",
-      title: "Tabs, Pins, Incognito & Wallpapers ✨",
-      text: "Multi-tab workspace, Chrome-style pinned shortcuts, Incognito mode, and custom wallpapers.",
-    },
-    {
-      id: "2026-12-30-safesearch",
-      title: "Always-On SafeSearch Shield 🛡",
-      text: "Explicit/NSFW queries and image categories are now filtered automatically.",
-    },
-  ];
+  const REPO_API = "https://api.github.com/repos/Suraj-Taiyo/my-search-site/commits?per_page=12";
 
   function getDismissed() {
     try {
@@ -6589,24 +6542,31 @@ window.qfRenderPins = render;
     }
   }
 
-  function saveDismissed(ids) {
-    function saveDismissed(ids) {
+  function saveDismissed(ids, seenSha) {
     try {
       localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
+      if (seenSha) localStorage.setItem(SEEN_KEY, seenSha);
     } catch {}
     if (window.qfSyncUpdatesToCloud) {
-      window.qfSyncUpdatesToCloud(ids, localStorage.getItem(SEEN_KEY) || LATEST_VERSION);
+      window.qfSyncUpdatesToCloud(ids, seenSha || localStorage.getItem(SEEN_KEY) || "");
     }
   }
+
+  function formatDate(iso) {
     try {
-      localStorage.setItem(DISMISSED_KEY, JSON.stringify(ids));
-    } catch {}
+      return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    } catch {
+      return "";
+    }
   }
 
   function setup() {
     const bellBtn = document.querySelector(".qf-bell-btn");
     const bellPopup = document.querySelector(".qf-bell-popup");
     if (!bellBtn || !bellPopup) return;
+
+    let items = [];
+    let latestSha = "";
 
     function renderUpdates() {
       let box = bellPopup.querySelector(".qf-updates-box");
@@ -6618,7 +6578,7 @@ window.qfRenderPins = render;
       box.innerHTML = "";
 
       const dismissed = new Set(getDismissed());
-      const visible = UPDATES.filter((u) => !dismissed.has(u.id));
+      const visible = items.filter((u) => !dismissed.has(u.id));
 
       const headerRow = document.createElement("div");
       headerRow.style.display = "flex";
@@ -6630,7 +6590,7 @@ window.qfRenderPins = render;
       const heading = document.createElement("small");
       heading.style.opacity = "0.75";
       heading.style.fontWeight = "700";
-      heading.textContent = `WHAT'S NEW · ${LATEST_VERSION}`;
+      heading.textContent = "LATEST UPDATES";
       headerRow.appendChild(heading);
 
       if (visible.length > 0) {
@@ -6647,11 +6607,9 @@ window.qfRenderPins = render;
         clearBtn.style.padding = "2px 4px";
         clearBtn.addEventListener("click", (e) => {
           e.stopPropagation();
-          saveDismissed(UPDATES.map((u) => u.id));
+          const merged = Array.from(new Set([...getDismissed(), ...items.map((u) => u.id)])).slice(-100);
           bellBtn.classList.remove("has-update");
-          try {
-            localStorage.setItem(SEEN_KEY, LATEST_VERSION);
-          } catch {}
+          saveDismissed(merged, latestSha);
           renderUpdates();
         });
         headerRow.appendChild(clearBtn);
@@ -6675,27 +6633,52 @@ window.qfRenderPins = render;
         const t = document.createElement("strong");
         t.textContent = item.title;
         const p = document.createElement("span");
-        p.textContent = item.text;
+        p.textContent = item.date;
         card.append(t, p);
         box.appendChild(card);
       });
     }
 
-    try {
-      const dismissed = new Set(getDismissed());
-      const hasVisible = UPDATES.some((u) => !dismissed.has(u.id));
-      if (hasVisible && localStorage.getItem(SEEN_KEY) !== LATEST_VERSION) {
-        bellBtn.classList.add("has-update");
-      }
-    } catch {}
-window.qfRenderUpdates = renderUpdates;
+    async function loadCommits() {
+      try {
+        const res = await fetch(REPO_API);
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!Array.isArray(data) || data.length === 0) return;
+
+        items = data.map((c) => {
+          const msg = String(c?.commit?.message || "Site update").split("\n")[0].trim();
+          return {
+            id: String(c.sha || msg),
+            title: msg,
+            date: formatDate(c?.commit?.author?.date),
+          };
+        });
+        latestSha = items[0].id;
+
+        const dismissed = new Set(getDismissed());
+        const hasUnread = items.some((u) => !dismissed.has(u.id));
+        if (hasUnread && localStorage.getItem(SEEN_KEY) !== latestSha) {
+          bellBtn.classList.add("has-update");
+        }
+        renderUpdates();
+      } catch {}
+    }
+
+    window.qfRenderUpdates = renderUpdates;
     renderUpdates();
+    loadCommits();
 
     bellBtn.addEventListener("click", () => {
       bellBtn.classList.remove("has-update");
-      try {
-        localStorage.setItem(SEEN_KEY, LATEST_VERSION);
-      } catch {}
+      if (latestSha) {
+        try {
+          localStorage.setItem(SEEN_KEY, latestSha);
+        } catch {}
+        if (window.qfSyncUpdatesToCloud) {
+          window.qfSyncUpdatesToCloud(getDismissed(), latestSha);
+        }
+      }
       renderUpdates();
     });
   }
@@ -6706,7 +6689,6 @@ window.qfRenderUpdates = renderUpdates;
     setup();
   }
 })();
-
 (function initEmailAuth() {
   function friendlyError(code) {
     if (code === "auth/email-already-in-use") return "An account with this email already exists.";

@@ -178,7 +178,17 @@ async function loadUserBookmarks(user) {
     // Non-blocking
   }
 }
-
+window.qfSyncPinsToCloud = async (pins) => {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    await setDoc(
+      doc(db, "users", user.uid),
+      { pinnedSites: Array.isArray(pins) ? pins.slice(0, 12) : [] },
+      { merge: true }
+    );
+  } catch {}
+};
 async function loadUserProfile(user) {
   try {
     const snap = await getDoc(doc(db, "users", user.uid));

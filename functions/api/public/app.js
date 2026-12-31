@@ -6684,7 +6684,7 @@ window.qfRenderPins = render;
         bellBtn.classList.add("has-update");
       }
     } catch {}
-
+window.qfRenderUpdates = renderUpdates;
     renderUpdates();
 
     bellBtn.addEventListener("click", () => {

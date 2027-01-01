@@ -6,8 +6,8 @@ const COUNTRY_FEEDS = {
   ],
   world: [
     { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },
-    { url: "https://www.thehindu.com/news/international/feeder/default.rss", source: "The Hindu World" },
-    { url: "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms", source: "TOI World" }
+    { url: "https://www.aljazeera.com/xml/rss/all.xml", source: "Al Jazeera" },
+    { url: "https://www.thehindu.com/news/international/feeder/default.rss", source: "The Hindu World" }
   ],
   us: [
     { url: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", source: "BBC US" },
@@ -17,13 +17,35 @@ const COUNTRY_FEEDS = {
     { url: "https://feeds.bbci.co.uk/news/uk/rss.xml", source: "BBC UK" },
     { url: "https://www.theguardian.com/uk/rss", source: "The Guardian" }
   ],
-  asia: [
-    { url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", source: "BBC Asia" },
-    { url: "https://www.thehindu.com/news/international/feeder/default.rss", source: "The Hindu" }
+  ca: [
+    { url: "https://www.cbc.ca/webfeed/rss/rss-topstories", source: "CBC News" },
+    { url: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", source: "BBC Canada" }
   ],
-  eu: [
-    { url: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", source: "BBC Europe" },
-    { url: "https://www.theguardian.com/world/europe-news/rss", source: "The Guardian" }
+  au: [
+    { url: "https://www.abc.net.au/news/feed/2942460/rss.xml", source: "ABC Australia" },
+    { url: "https://www.theguardian.com/australia-news/rss", source: "The Guardian AU" }
+  ],
+  jp: [
+    { url: "https://www.japantimes.co.jp/feed/", source: "Japan Times" },
+    { url: "https://www3.nhk.or.jp/rss/news/cat0.xml", source: "NHK World" }
+  ],
+  de: [
+    { url: "https://rss.dw.com/xml/rss-en-all", source: "Deutsche Welle" },
+    { url: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", source: "BBC Europe" }
+  ],
+  fr: [
+    { url: "https://www.france24.com/en/rss", source: "France 24" },
+    { url: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", source: "BBC Europe" }
+  ],
+  me: [
+    { url: "https://feeds.bbci.co.uk/news/world/middle_east/rss.xml", source: "BBC Middle East" },
+    { url: "https://www.aljazeera.com/xml/rss/all.xml", source: "Al Jazeera" }
+  ],
+  af: [
+    { url: "https://feeds.bbci.co.uk/news/world/africa/rss.xml", source: "BBC Africa" }
+  ],
+  la: [
+    { url: "https://feeds.bbci.co.uk/news/world/latin_america/rss.xml", source: "BBC Latin America" }
   ]
 };
 

@@ -1,0 +1,16 @@
+[
+  {
+    "id": "qf-browser-2027-01-01",
+    "date": "2027-01-01",
+    "app": "QuickFind Browser",
+    "title": "Force Dark Mode, Reading Timer, Downloads & Swipe Tabs",
+    "details": "Added Force Dark Mode toggle, Chapter Reading Timer (20/40/60 min), direct Downloads shortcut, and swipe-to-switch tabs on top of Pull-to-Refresh, Reader Mode, Ad Blocker, Session Restore, and Searchable History."
+  },
+  {
+    "id": "qf-web-2026-12-31",
+    "date": "2026-12-31",
+    "app": "QuickFind Web",
+    "title": "Native Google Sign-In, Cloud Pins & App View Polish",
+    "details": "Added native Android Google Sign-In bridge, Firestore-synced pinned sites, automatic duplicate-tab hiding inside QuickFind Browser, and cloud-synced update dismissals."
+  }
+]

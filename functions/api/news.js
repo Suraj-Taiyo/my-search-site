@@ -1,9 +1,24 @@
 const FEEDS = {
-  top: "https://news.google.com/rss?hl=en-IN&gl=IN&ceid=IN:en",
-  india: "https://news.google.com/rss/headlines/section/topic/NATION?hl=en-IN&gl=IN&ceid=IN:en",
-  bihar: "https://news.google.com/rss/search?q=Bihar+OR+Patna&hl=en-IN&gl=IN&ceid=IN:en",
-  tech: "https://news.google.com/rss/headlines/section/topic/TECHNOLOGY?hl=en-IN&gl=IN&ceid=IN:en",
-  sports: "https://news.google.com/rss/headlines/section/topic/SPORTS?hl=en-IN&gl=IN&ceid=IN:en"
+  top: [
+    { url: "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", source: "BBC India" },
+    { url: "https://www.thehindu.com/news/national/feeder/default.rss", source: "The Hindu" }
+  ],
+  india: [
+    { url: "https://www.thehindu.com/news/national/feeder/default.rss", source: "The Hindu" },
+    { url: "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", source: "Times of India" }
+  ],
+  bihar: [
+    { url: "https://www.thehindu.com/news/national/other-states/feeder/default.rss", source: "The Hindu" },
+    { url: "https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms", source: "TOI Patna" }
+  ],
+  tech: [
+    { url: "https://feeds.bbci.co.uk/news/technology/rss.xml", source: "BBC Tech" },
+    { url: "https://techcrunch.com/feed/", source: "TechCrunch" }
+  ],
+  sports: [
+    { url: "https://feeds.bbci.co.uk/sport/rss.xml", source: "BBC Sport" },
+    { url: "https://www.thehindu.com/sport/feeder/default.rss", source: "The Hindu Sport" }
+  ]
 };
 
 function decodeHtml(str = "") {
@@ -15,6 +30,7 @@ function decodeHtml(str = "") {
     .replace(/&quot;/g, '"')
     .replace(/&#39;/g, "'")
     .replace(/&#x27;/g, "'")
+    .replace(/<[^>]+>/g, "")
     .trim();
 }
 
@@ -23,27 +39,15 @@ function getTag(xml, tag) {
   return m ? decodeHtml(m[1]) : "";
 }
 
-function parseItems(xml) {
+function parseItems(xml, defaultSource) {
   const items = [];
-  const matches = xml.match(/<item>[\s\S]*?<\/item>/gi) || [];
+  const matches = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
   for (const block of matches.slice(0, 20)) {
-    const rawTitle = getTag(block, "title");
+    const title = getTag(block, "title");
     const link = getTag(block, "link");
     const pubDate = getTag(block, "pubDate");
-    let source = getTag(block, "source");
-    let title = rawTitle;
-
-    // Google News appends " - Source Name" to titles
-    const dashIdx = rawTitle.lastIndexOf(" - ");
-    if (!source && dashIdx > 0) {
-      source = rawTitle.slice(dashIdx + 3).trim();
-      title = rawTitle.slice(0, dashIdx).trim();
-    } else if (source && rawTitle.endsWith(` - ${source}`)) {
-      title = rawTitle.slice(0, -(source.length + 3)).trim();
-    }
-
     if (title && link) {
-      items.push({ title, link, source: source || "News", pubDate });
+      items.push({ title, link, source: defaultSource || "News", pubDate });
     }
   }
   return items;
@@ -52,36 +56,41 @@ function parseItems(xml) {
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const cat = (url.searchParams.get("cat") || "top").toLowerCase();
-  const feedUrl = FEEDS[cat] || FEEDS.top;
+  const candidates = FEEDS[cat] || FEEDS.top;
 
-  try {
-    const res = await fetch(feedUrl, {
-      headers: { "User-Agent": "QuickFindNews/1.0" },
-      cf: { cacheTtl: 900, cacheEverything: true }
-    });
-    if (!res.ok) {
-      return new Response(JSON.stringify({ ok: false, error: `Feed status ${res.status}`, items: [] }), {
-        status: 502,
-        headers: { "Content-Type": "application/json" }
-      });
-    }
-    const xml = await res.text();
-    const items = parseItems(xml);
-
-    return new Response(
-      JSON.stringify({ ok: true, category: cat, updatedAt: new Date().toISOString(), items }),
-      {
-        status: 200,
+  let lastStatus = "none";
+  for (const feed of candidates) {
+    try {
+      const res = await fetch(feed.url, {
         headers: {
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, max-age=900, s-maxage=900"
-        }
+          "User-Agent": "Mozilla/5.0 (compatible; QuickFindNews/1.0)",
+          "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
+        },
+        cf: { cacheTtl: 900, cacheEverything: true }
+      });
+      lastStatus = String(res.status);
+      if (!res.ok) continue;
+      const xml = await res.text();
+      const items = parseItems(xml, feed.source);
+      if (items.length > 0) {
+        return new Response(
+          JSON.stringify({ ok: true, category: cat, source: feed.source, updatedAt: new Date().toISOString(), items }),
+          {
+            status: 200,
+            headers: {
+              "Content-Type": "application/json; charset=utf-8",
+              "Cache-Control": "public, max-age=900, s-maxage=900"
+            }
+          }
+        );
       }
-    );
-  } catch (err) {
-    return new Response(JSON.stringify({ ok: false, error: "Could not load news feed", items: [] }), {
-      status: 500,
-      headers: { "Content-Type": "application/json" }
-    });
+    } catch {
+      lastStatus = "fetch_error";
+    }
   }
+
+  return new Response(
+    JSON.stringify({ ok: false, error: `All feeds failed (last: ${lastStatus})`, items: [] }),
+    { status: 502, headers: { "Content-Type": "application/json" } }
+  );
 }

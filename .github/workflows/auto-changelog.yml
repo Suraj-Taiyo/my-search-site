@@ -1,0 +1,62 @@
+name: Auto-Update Changelog
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'functions/api/public/changelog.json'
+      - '.github/workflows/auto-changelog.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  update-changelog:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Prepend latest commit to changelog.json
+        run: |
+          python3 - << 'EOF'
+          import json, os, datetime, subprocess
+
+          sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+          msg = subprocess.check_output(["git", "log", "-1", "--pretty=%s"], text=True).strip()
+          if "[skip changelog]" in msg.lower():
+              raise SystemExit(0)
+
+          path = "functions/api/public/changelog.json"
+          try:
+              with open(path, "r", encoding="utf-8") as f:
+                  data = json.load(f)
+              if not isinstance(data, list):
+                  data = []
+          except Exception:
+              data = []
+
+          entry_id = f"qf-web-{sha}"
+          if any(item.get("id") == entry_id for item in data if isinstance(item, dict)):
+              raise SystemExit(0)
+
+          data.insert(0, {
+              "id": entry_id,
+              "date": datetime.date.today().isoformat(),
+              "app": "QuickFind Web",
+              "title": msg[:80],
+              "details": msg
+          })
+
+          with open(path, "w", encoding="utf-8") as f:
+              json.dump(data[:30], f, indent=2)
+              f.write("\n")
+          EOF
+
+      - name: Commit updated changelog.json
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add functions/api/public/changelog.json
+          git diff --cached --quiet || git commit -m "chore: update changelog.json [skip ci]"
+          git push

@@ -1,7 +1,15 @@
 (() => {
+  const COUNTRY_KEY = "qf-news-country";
+  const COUNTRIES = [
+    { id: "in", label: "India" },
+    { id: "world", label: "World" },
+    { id: "us", label: "United States" },
+    { id: "uk", label: "United Kingdom" },
+    { id: "asia", label: "Asia" },
+    { id: "eu", label: "Europe" }
+  ];
   const CATS = [
     { id: "top", label: "Top" },
-    { id: "india", label: "India" },
     { id: "bihar", label: "Bihar" },
     { id: "tech", label: "Tech" },
     { id: "sports", label: "Sports" }
@@ -21,6 +29,8 @@
     if (document.getElementById("qf-news-btn")) return;
 
     let activeCat = "top";
+    let activeCountry = "in";
+    try { activeCountry = localStorage.getItem(COUNTRY_KEY) || "in"; } catch {}
 
     const btn = document.createElement("button");
     btn.id = "qf-news-btn";
@@ -51,7 +61,7 @@
       "bottom:98px",
       "z-index:99982",
       "display:none",
-      "width:min(380px, calc(100vw - 28px))",
+      "width:min(390px, calc(100vw - 28px))",
       "max-height:70vh",
       "overflow-y:auto",
       "background:#161b22",
@@ -65,10 +75,25 @@
     ].join(";");
 
     const head = document.createElement("div");
-    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;";
+    head.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;";
+
+    const leftHead = document.createElement("div");
+    leftHead.style.cssText = "display:flex;align-items:center;gap:8px;";
     const title = document.createElement("strong");
     title.textContent = "Live News";
     title.style.fontSize = "14.5px";
+
+    const select = document.createElement("select");
+    select.style.cssText = "background:#0d1117;color:#f0f6fc;border:1px solid rgba(110,118,129,0.45);border-radius:8px;padding:3px 6px;font-size:11.5px;cursor:pointer;";
+    COUNTRIES.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.id;
+      opt.textContent = c.label;
+      if (c.id === activeCountry) opt.selected = true;
+      select.appendChild(opt);
+    });
+    leftHead.append(title, select);
+
     const right = document.createElement("div");
     right.style.cssText = "display:flex;gap:8px;align-items:center;";
     const refreshBtn = document.createElement("button");
@@ -81,7 +106,7 @@
     closeBtn.textContent = "×";
     closeBtn.style.cssText = "background:transparent;color:#8b949e;border:none;font-size:18px;cursor:pointer;";
     right.append(refreshBtn, closeBtn);
-    head.append(title, right);
+    head.append(leftHead, right);
 
     const tabs = document.createElement("div");
     tabs.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;";
@@ -118,7 +143,8 @@
     async function loadNews() {
       list.innerHTML = '<div style="color:#8b949e;font-size:12px;">Loading headlines…</div>';
       try {
-        const res = await fetch(`/api/news?cat=${encodeURIComponent(activeCat)}`);
+        const q = `/api/news?cat=${encodeURIComponent(activeCat)}&country=${encodeURIComponent(activeCountry)}`;
+        const res = await fetch(q);
         const data = await res.json();
         if (!data || !data.ok || !Array.isArray(data.items) || data.items.length === 0) {
           list.innerHTML = '<div style="color:#8b949e;font-size:12px;">Could not load news right now.</div>';
@@ -145,6 +171,14 @@
         list.innerHTML = '<div style="color:#8b949e;font-size:12px;">Network error loading news.</div>';
       }
     }
+
+    select.onchange = () => {
+      activeCountry = select.value;
+      activeCat = "top";
+      try { localStorage.setItem(COUNTRY_KEY, activeCountry); } catch {}
+      renderTabs();
+      loadNews();
+    };
 
     refreshBtn.onclick = loadNews;
     closeBtn.onclick = () => { panel.style.display = "none"; };

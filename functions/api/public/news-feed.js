@@ -1,13 +1,20 @@
 (() => {
   const COUNTRY_KEY = "qf-news-country";
-  const COUNTRIES = [
+const COUNTRIES = [
     { id: "in", label: "India" },
     { id: "world", label: "World" },
     { id: "us", label: "United States" },
     { id: "uk", label: "United Kingdom" },
-    { id: "asia", label: "Asia" },
-    { id: "eu", label: "Europe" }
+    { id: "ca", label: "Canada" },
+    { id: "au", label: "Australia" },
+    { id: "jp", label: "Japan" },
+    { id: "de", label: "Germany" },
+    { id: "fr", label: "France" },
+    { id: "me", label: "Middle East" },
+    { id: "af", label: "Africa" },
+    { id: "la", label: "Latin America" }
   ];
+  
   const CATS = [
     { id: "top", label: "Top" },
     { id: "bihar", label: "Bihar" },

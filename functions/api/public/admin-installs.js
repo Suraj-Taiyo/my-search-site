@@ -1,5 +1,5 @@
 (() => {
-  if (!/admin/i.test(window.location.pathname + window.location.hash)) return;
+  if (!/admin/i.test(window.location.pathname + window.location.hash) && !new URLSearchParams(window.location.search).has("stats")) return;
 
   function init() {
     if (document.getElementById("qf-install-stats")) return;

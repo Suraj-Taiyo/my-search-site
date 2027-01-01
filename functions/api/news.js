@@ -1,23 +1,46 @@
-const FEEDS = {
-  top: [
-    { url: "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", source: "BBC India" },
-    { url: "https://www.thehindu.com/news/national/feeder/default.rss", source: "The Hindu" }
-  ],
-  india: [
+const COUNTRY_FEEDS = {
+  in: [
     { url: "https://www.thehindu.com/news/national/feeder/default.rss", source: "The Hindu" },
-    { url: "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", source: "Times of India" }
+    { url: "https://timesofindia.indiatimes.com/rssfeeds/-2128936835.cms", source: "Times of India" },
+    { url: "https://feeds.bbci.co.uk/news/world/asia/india/rss.xml", source: "BBC India" }
   ],
+  world: [
+    { url: "https://feeds.bbci.co.uk/news/world/rss.xml", source: "BBC World" },
+    { url: "https://www.thehindu.com/news/international/feeder/default.rss", source: "The Hindu World" },
+    { url: "https://timesofindia.indiatimes.com/rssfeeds/296589292.cms", source: "TOI World" }
+  ],
+  us: [
+    { url: "https://feeds.bbci.co.uk/news/world/us_and_canada/rss.xml", source: "BBC US" },
+    { url: "https://rss.nytimes.com/services/xml/rss/nyt/US.xml", source: "NY Times" }
+  ],
+  uk: [
+    { url: "https://feeds.bbci.co.uk/news/uk/rss.xml", source: "BBC UK" },
+    { url: "https://www.theguardian.com/uk/rss", source: "The Guardian" }
+  ],
+  asia: [
+    { url: "https://feeds.bbci.co.uk/news/world/asia/rss.xml", source: "BBC Asia" },
+    { url: "https://www.thehindu.com/news/international/feeder/default.rss", source: "The Hindu" }
+  ],
+  eu: [
+    { url: "https://feeds.bbci.co.uk/news/world/europe/rss.xml", source: "BBC Europe" },
+    { url: "https://www.theguardian.com/world/europe-news/rss", source: "The Guardian" }
+  ]
+};
+
+const CAT_FEEDS = {
   bihar: [
     { url: "https://www.thehindu.com/news/national/other-states/feeder/default.rss", source: "The Hindu" },
     { url: "https://timesofindia.indiatimes.com/rssfeeds/-2128816011.cms", source: "TOI Patna" }
   ],
   tech: [
     { url: "https://feeds.bbci.co.uk/news/technology/rss.xml", source: "BBC Tech" },
-    { url: "https://techcrunch.com/feed/", source: "TechCrunch" }
+    { url: "https://techcrunch.com/feed/", source: "TechCrunch" },
+    { url: "https://www.theverge.com/rss/index.xml", source: "The Verge" }
   ],
   sports: [
     { url: "https://feeds.bbci.co.uk/sport/rss.xml", source: "BBC Sport" },
-    { url: "https://www.thehindu.com/sport/feeder/default.rss", source: "The Hindu Sport" }
+    { url: "https://www.thehindu.com/sport/feeder/default.rss", source: "The Hindu Sport" },
+    { url: "https://timesofindia.indiatimes.com/rssfeeds/4719148.cms", source: "TOI Sports" }
   ]
 };
 
@@ -41,13 +64,19 @@ function getTag(xml, tag) {
 
 function parseItems(xml, defaultSource) {
   const items = [];
-  const matches = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) || [];
-  for (const block of matches.slice(0, 20)) {
+  // Support both RSS <item> and Atom <entry> (for The Verge)
+  const blocks = xml.match(/<(?:item|entry)[\s>][\s\S]*?<\/(?:item|entry)>/gi) || [];
+  for (const block of blocks.slice(0, 12)) {
     const title = getTag(block, "title");
-    const link = getTag(block, "link");
-    const pubDate = getTag(block, "pubDate");
+    let link = getTag(block, "link");
+    if (!link) {
+      const hrefMatch = block.match(/<link[^>]+href=["']([^"']+)["']/i);
+      if (hrefMatch) link = hrefMatch[1];
+    }
+    const pubDate = getTag(block, "pubDate") || getTag(block, "updated") || getTag(block, "published");
+    const ts = Date.parse(pubDate) || 0;
     if (title && link) {
-      items.push({ title, link, source: defaultSource || "News", pubDate });
+      items.push({ title, link, source: defaultSource, pubDate, ts });
     }
   }
   return items;
@@ -56,41 +85,54 @@ function parseItems(xml, defaultSource) {
 export async function onRequestGet(context) {
   const url = new URL(context.request.url);
   const cat = (url.searchParams.get("cat") || "top").toLowerCase();
-  const candidates = FEEDS[cat] || FEEDS.top;
+  const country = (url.searchParams.get("country") || "in").toLowerCase();
 
-  let lastStatus = "none";
-  for (const feed of candidates) {
-    try {
+  const feeds = CAT_FEEDS[cat] || COUNTRY_FEEDS[country] || COUNTRY_FEEDS.in;
+
+  const results = await Promise.allSettled(
+    feeds.map(async (feed) => {
       const res = await fetch(feed.url, {
         headers: {
           "User-Agent": "Mozilla/5.0 (compatible; QuickFindNews/1.0)",
-          "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
+          "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8"
         },
         cf: { cacheTtl: 900, cacheEverything: true }
       });
-      lastStatus = String(res.status);
-      if (!res.ok) continue;
+      if (!res.ok) return [];
       const xml = await res.text();
-      const items = parseItems(xml, feed.source);
-      if (items.length > 0) {
-        return new Response(
-          JSON.stringify({ ok: true, category: cat, source: feed.source, updatedAt: new Date().toISOString(), items }),
-          {
-            status: 200,
-            headers: {
-              "Content-Type": "application/json; charset=utf-8",
-              "Cache-Control": "public, max-age=900, s-maxage=900"
-            }
-          }
-        );
-      }
-    } catch {
-      lastStatus = "fetch_error";
+      return parseItems(xml, feed.source);
+    })
+  );
+
+  const seen = new Set();
+  const merged = [];
+  for (const r of results) {
+    if (r.status !== "fulfilled") continue;
+    for (const item of r.value) {
+      const key = item.title.toLowerCase().slice(0, 60);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(item);
     }
   }
 
+  merged.sort((a, b) => b.ts - a.ts);
+  const finalItems = merged.slice(0, 24).map(({ ts, ...rest }) => rest);
+
   return new Response(
-    JSON.stringify({ ok: false, error: `All feeds failed (last: ${lastStatus})`, items: [] }),
-    { status: 502, headers: { "Content-Type": "application/json" } }
+    JSON.stringify({
+      ok: finalItems.length > 0,
+      category: cat,
+      country,
+      updatedAt: new Date().toISOString(),
+      items: finalItems
+    }),
+    {
+      status: finalItems.length > 0 ? 200 : 502,
+      headers: {
+        "Content-Type": "application/json; charset=utf-8",
+        "Cache-Control": "public, max-age=900, s-maxage=900"
+      }
+    }
   );
 }
